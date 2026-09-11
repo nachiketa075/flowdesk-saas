@@ -1,0 +1,32 @@
+.env
+!.env.example
+*.env
+!*.env.example
+
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+*.tsbuildinfo
+
+.DS_Store
+Thumbs.db
+*.log
+
+.vscode/
+.idea/
+
+# Unrelated local browser-profile/cache data, not part of the project
+artifacts/
+
+# Local Claude Code runtime state (personal, not shared project config)
+.claude/settings.local.json
+.claude/scheduled_tasks.lock

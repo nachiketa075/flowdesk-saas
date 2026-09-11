@@ -1,0 +1,43 @@
+import { apiClient } from "./client";
+import type { ApiSuccess, PaginationMeta } from "@/types/api";
+import type { Customer, CustomerPayload } from "@/types/customer";
+
+export interface ListCustomersParams {
+  page: number;
+  pageSize?: number;
+  search?: string;
+  sortBy?: "name" | "created_at" | "company";
+  sortDir?: "asc" | "desc";
+}
+
+export async function listCustomers(params: ListCustomersParams): Promise<{ items: Customer[]; meta: PaginationMeta }> {
+  const { data } = await apiClient.get<ApiSuccess<Customer[]>>("/customers", {
+    params: {
+      page: params.page,
+      page_size: params.pageSize ?? 20,
+      search: params.search || undefined,
+      sort_by: params.sortBy,
+      sort_dir: params.sortDir,
+    },
+  });
+  return { items: data.data, meta: data.meta! };
+}
+
+export async function getCustomer(id: string): Promise<Customer> {
+  const { data } = await apiClient.get<ApiSuccess<Customer>>(`/customers/${id}`);
+  return data.data;
+}
+
+export async function createCustomer(payload: CustomerPayload): Promise<Customer> {
+  const { data } = await apiClient.post<ApiSuccess<Customer>>("/customers", payload);
+  return data.data;
+}
+
+export async function updateCustomer(id: string, payload: Partial<CustomerPayload>): Promise<Customer> {
+  const { data } = await apiClient.put<ApiSuccess<Customer>>(`/customers/${id}`, payload);
+  return data.data;
+}
+
+export async function deleteCustomer(id: string): Promise<void> {
+  await apiClient.delete(`/customers/${id}`);
+}
