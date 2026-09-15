@@ -16,7 +16,7 @@ vi.mock("@/api/auth");
 const payload = { business_name: "Acme Retail", full_name: "Alex Morgan", email: "alex@acme.com", password: "StrongPass1" };
 const response: AuthTokenResponse = {
   access_token: "test-registration-token", token_type: "bearer", expires_in: 900,
-  user: { id: "owner-1", business_id: "business-1", business_name: payload.business_name, full_name: payload.full_name, email: payload.email, role: "OWNER", permissions: ["dashboard:read"], must_change_password: false },
+  user: { id: "owner-1", business_id: "business-1", business_name: payload.business_name, business_currency: "USD", full_name: payload.full_name, email: payload.email, role: "OWNER", permissions: ["dashboard:read"], must_change_password: false },
 };
 
 function Dashboard() {

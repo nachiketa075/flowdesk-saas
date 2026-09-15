@@ -6,7 +6,9 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { Select } from "@/components/ui/Select";
+import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
+import { formatMoney } from "@/utils/currency";
 import { getErrorMessage } from "@/utils/errors";
 import { paymentSchema, type PaymentFormValues } from "./schemas";
 import { useCreatePayment } from "./hooks";
@@ -20,7 +22,9 @@ interface RecordPaymentModalProps {
 
 export function RecordPaymentModal({ isOpen, onClose, order }: RecordPaymentModalProps) {
   const { success, error: toastError } = useToast();
+  const { user } = useAuth();
   const createPayment = useCreatePayment();
+  const currency = user?.business_currency ?? "USD";
 
   const balanceDue = Number(order.total) - Number(order.amount_paid);
 
@@ -66,7 +70,7 @@ export function RecordPaymentModal({ isOpen, onClose, order }: RecordPaymentModa
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Record payment" description={`Balance due: $${balanceDue.toFixed(2)}`}>
+    <Modal isOpen={isOpen} onClose={onClose} title="Record payment" description={`Balance due: ${formatMoney(balanceDue, currency)}`}>
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
         <Input label="Amount" type="number" step="0.01" error={errors.amount?.message} {...register("amount")} />
         <Select label="Method" error={errors.method?.message} {...register("method")}>

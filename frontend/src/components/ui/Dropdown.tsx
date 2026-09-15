@@ -44,7 +44,7 @@ export function Dropdown({ trigger, children, align = "right" }: DropdownProps) 
           transition={{ duration: reduceMotion ? 0.12 : 0.2, ease: [0.22, 1, 0.36, 1] }}
           className={clsx(
             "absolute z-50 mt-2 min-w-48 rounded-lg border border-gray-200 bg-white py-1 shadow-lg",
-            "dark:border-gray-800 dark:bg-gray-900",
+            "dark:border-white/[0.08] dark:bg-gradient-to-b dark:from-slate-900 dark:to-slate-950 dark:shadow-[0_0_0_1px_rgba(99,102,241,0.1),0_16px_32px_-12px_rgba(0,0,0,0.6)]",
             align === "right" ? "right-0" : "left-0",
           )}
         >

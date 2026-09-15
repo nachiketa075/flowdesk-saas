@@ -30,6 +30,7 @@ def test_owner_can_get_business_settings(client, register_business):
     assert data["low_stock_notifications_enabled"] is True
     assert data["default_tax_rate"] == 0.0
     assert data["legal_name"] is None
+    assert data["postal_code"] is None
     # Internal fields must never be exposed.
     assert "next_order_seq" not in data
     assert "next_invoice_seq" not in data
@@ -50,6 +51,7 @@ def test_owner_can_update_supported_settings(client, register_business):
             "city": "Springfield",
             "state": "IL",
             "country": "USA",
+            "postal_code": "400097",
             "tax_id": "TAX-123",
             "currency": "eur",
             "allow_backorder": True,
@@ -63,6 +65,7 @@ def test_owner_can_update_supported_settings(client, register_business):
     assert data["name"] == "Renamed Business"
     assert data["legal_name"] == "Renamed Business LLC"
     assert data["email"] == "billing@renamed.com"
+    assert data["postal_code"] == "400097"
     assert data["currency"] == "EUR"  # normalized to uppercase
     assert data["allow_backorder"] is True
     assert data["low_stock_notifications_enabled"] is False
@@ -92,6 +95,27 @@ def test_update_validation_failures(client, register_business):
     assert client.patch("/api/settings", json={"currency": "US"}, headers=headers).status_code == 422
     assert client.patch("/api/settings", json={"currency": "12A"}, headers=headers).status_code == 422
     assert client.patch("/api/settings", json={"default_tax_rate": -1}, headers=headers).status_code == 422
+
+
+def test_postal_code_validation(client, register_business):
+    headers, _ = register_business(email="pincode-validation@settings.com")
+
+    for invalid in ["00000", "000000", "12345", "1234567", "abcdef", "40009A"]:
+        response = client.patch("/api/settings", json={"postal_code": invalid}, headers=headers)
+        assert response.status_code == 422, f"expected {invalid!r} to be rejected"
+
+    valid = client.patch("/api/settings", json={"postal_code": "560038"}, headers=headers)
+    assert valid.status_code == 200, valid.text
+    assert valid.json()["data"]["postal_code"] == "560038"
+
+    # Whitespace is trimmed before validation, and an empty string clears the field.
+    trimmed = client.patch("/api/settings", json={"postal_code": " 110001 "}, headers=headers)
+    assert trimmed.status_code == 200, trimmed.text
+    assert trimmed.json()["data"]["postal_code"] == "110001"
+
+    cleared = client.patch("/api/settings", json={"postal_code": ""}, headers=headers)
+    assert cleared.status_code == 200, cleared.text
+    assert cleared.json()["data"]["postal_code"] is None
 
 
 def test_settings_require_authentication(client):
@@ -188,6 +212,24 @@ def test_audit_log_created_on_successful_update(db, client, register_business):
     assert log.entity_id == business_id
     assert log.new_value == {"phone": "+1 555-0111"}
     assert log.old_value == {"phone": None}
+
+
+def test_audit_log_includes_changed_postal_code(db, client, register_business):
+    headers, payload = register_business(email="pincode-audit@settings.com")
+    business_id = payload["user"]["business_id"]
+
+    response = client.patch("/api/settings", json={"postal_code": "400097"}, headers=headers)
+    assert response.status_code == 200
+
+    log = (
+        db.query(AuditLog)
+        .filter(AuditLog.business_id == business_id, AuditLog.action == "update_business_settings")
+        .order_by(AuditLog.created_at.desc())
+        .first()
+    )
+    assert log is not None
+    assert log.new_value == {"postal_code": "400097"}
+    assert log.old_value == {"postal_code": None}
 
 
 def test_no_audit_log_when_update_has_no_fields(db, client, register_business):

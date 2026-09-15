@@ -48,6 +48,7 @@ class UserMeResponse(BaseModel):
     id: uuid.UUID
     business_id: uuid.UUID
     business_name: str
+    business_currency: str
     email: str
     full_name: str
     role: str

@@ -24,9 +24,9 @@ export function SmartImportSection() {
       <div className="mx-auto max-w-7xl">
         <Reveal className="flex items-start justify-between gap-6 md:items-center">
           <div className="max-w-3xl">
-            <span className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/80 px-3 py-1.5 text-xs font-semibold text-blue-700 shadow-sm"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-blue-500" />Coming Soon</span>
+            <span className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/80 px-3 py-1.5 text-xs font-semibold text-blue-700 shadow-sm"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-blue-500" />Available now</span>
             <h2 id="smart-import-title" className="mt-5 text-balance text-3xl font-semibold tracking-tight sm:text-4xl">Smart Import, <span className="text-blue-600">without the busywork</span></h2>
-            <p className="mt-4 leading-7 text-slate-600">A planned guided workflow for turning existing files and captured documents into structured {brand.name} records—with validation and review before anything is saved.</p>
+            <p className="mt-4 leading-7 text-slate-600">A guided workflow for turning existing files and captured documents into structured {brand.name} records—with validation and review before anything is saved.</p>
           </div>
           <motion.div aria-hidden="true" initial={false} whileInView={reduceMotion ? {} : { y: [0, -7, 0] }} viewport={{ once: true }} transition={{ duration: 2.4, repeat: 1, ease: "easeInOut" }} className="import-cloud polished-border relative hidden h-28 w-28 shrink-0 items-center justify-center rounded-3xl bg-white/70 shadow-lg shadow-blue-900/5 md:flex">
             <UploadCloud className="h-12 w-12 text-blue-600" />
@@ -34,7 +34,7 @@ export function SmartImportSection() {
         </Reveal>
         <div className="mt-10 grid gap-6 xl:grid-cols-2">
           {workflows.map(({ title, subtitle, steps }, workflowIndex) => (
-            <Reveal key={title} delay={workflowIndex * 80} className="h-full">
+            <Reveal key={title} direction={workflowIndex % 2 === 0 ? "left" : "right"} delay={workflowIndex * 80} className="h-full">
               <article className="import-panel polished-border relative h-full rounded-3xl border border-blue-200/60 bg-white/85 p-5 sm:p-7">
                 <div className="mb-7 flex items-start justify-between gap-4">
                   <div><h3 className="text-base font-semibold text-slate-900">{title}</h3><p className="mt-1 text-xs leading-5 text-slate-500">{subtitle}</p></div>
@@ -56,7 +56,7 @@ export function SmartImportSection() {
             </Reveal>
           ))}
         </div>
-        <Reveal delay={100} className="mt-6"><p className="text-center text-xs leading-5 text-slate-500">Concept preview only. Smart Import is not yet available in production.</p></Reveal>
+        <Reveal delay={100} className="mt-6"><p className="text-center text-xs leading-5 text-slate-500">Available today from the New Product screen in {brand.name}.</p></Reveal>
       </div>
     </section>
   );

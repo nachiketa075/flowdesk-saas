@@ -8,6 +8,7 @@ export interface BusinessSettings {
   city: string | null;
   state: string | null;
   country: string | null;
+  postal_code: string | null;
   tax_id: string | null;
   currency: string;
   allow_backorder: boolean;
@@ -19,6 +20,19 @@ export interface BusinessSettings {
 
 export type BusinessSettingsUpdate = Partial<Pick<BusinessSettings,
   "name" | "legal_name" | "email" | "phone" | "address" | "city" | "state" |
-  "country" | "tax_id" | "currency" | "allow_backorder" |
+  "country" | "postal_code" | "tax_id" | "currency" | "allow_backorder" |
   "low_stock_notifications_enabled" | "default_tax_rate"
 >>;
+
+export interface PincodeMatch {
+  post_office: string;
+  city: string;
+  state: string;
+  country: string;
+  postal_code: string;
+}
+
+export interface PincodeLookupResult {
+  available: boolean;
+  matches: PincodeMatch[];
+}

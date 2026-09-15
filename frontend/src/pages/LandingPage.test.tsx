@@ -34,12 +34,12 @@ describe("LandingPage", () => {
     expect(container.querySelectorAll("img")).toHaveLength(0);
   });
 
-  it("shows all core capabilities and marks Smart Import as coming soon", () => {
+  it("shows all core capabilities and marks Smart Import as available", () => {
     renderPage();
     expect(screen.getByText("Customers & suppliers")).toBeInTheDocument();
     expect(screen.getByText("Invoices & payments")).toBeInTheDocument();
-    expect(screen.getByText("Coming Soon")).toBeInTheDocument();
-    expect(screen.getByText(/not yet available in production/i)).toBeInTheDocument();
+    expect(screen.getByText("Available now")).toBeInTheDocument();
+    expect(screen.getByText(/available today from the new product screen/i)).toBeInTheDocument();
   });
 
   it("strengthens the navbar after scrolling", () => {

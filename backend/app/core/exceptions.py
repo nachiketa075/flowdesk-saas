@@ -49,3 +49,13 @@ class BusinessRuleError(AppError):
 
     status_code = status.HTTP_400_BAD_REQUEST
     code = "business_rule_violation"
+
+
+class MailDeliveryError(AppError):
+    """Raised when an outbound email could not be delivered by the configured
+    mail provider (SMTP connection/auth failure, etc). Callers must log the
+    underlying exception themselves before raising this -- only this generic,
+    provider-detail-free message is allowed to reach the client."""
+
+    status_code = status.HTTP_502_BAD_GATEWAY
+    code = "mail_delivery_failed"

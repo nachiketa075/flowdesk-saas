@@ -1,7 +1,10 @@
+import { useState } from "react";
+import type { LucideIcon } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { BarChart3, Boxes, FileText, ShieldCheck, ShoppingCart, Users } from "lucide-react";
 
 import { cardHover } from "@/components/motion/variants";
+import { usePointerTilt } from "@/hooks/usePointerTilt";
 import { Reveal } from "./Reveal";
 
 const features = [
@@ -13,9 +16,48 @@ const features = [
   { icon: ShieldCheck, label: "Roles & secure access", title: "Your team. The right access.", text: "Give everyone the access they need, while keeping your workspace protected.", image: "security", tone: "indigo" },
 ];
 
-export function FeatureGrid() {
-  const reduceMotion = useReducedMotion();
+function usesFinePointer() {
+  return typeof window !== "undefined" && Boolean(window.matchMedia?.("(hover: hover) and (pointer: fine)").matches);
+}
 
+interface FeatureTileProps {
+  icon: LucideIcon;
+  label: string;
+  title: string;
+  text: string;
+  image: string;
+  tone: string;
+}
+
+function FeatureTile({ icon: Icon, label, title, text, image, tone }: FeatureTileProps) {
+  const reduceMotion = useReducedMotion();
+  const [finePointer] = useState(usesFinePointer);
+  const tiltEnabled = finePointer && !reduceMotion;
+  const { rotateX, rotateY, onPointerMove, onPointerLeave } = usePointerTilt(tiltEnabled);
+
+  return (
+    <motion.article
+      className="feature-tile polished-border relative isolate flex h-full min-h-[320px] flex-col overflow-hidden rounded-2xl border border-slate-200/80 p-6 [transform-style:preserve-3d] [perspective:800px] sm:p-7"
+      data-tone={tone}
+      whileHover={reduceMotion ? undefined : cardHover}
+      style={tiltEnabled ? { rotateX, rotateY } : undefined}
+      onPointerMove={tiltEnabled ? onPointerMove : undefined}
+      onPointerLeave={tiltEnabled ? onPointerLeave : undefined}
+    >
+      <div aria-hidden="true" className="feature-tile-art pointer-events-none absolute inset-0 -z-20" style={{ backgroundImage: `url('/images/features/${image}.svg')` }} />
+      <div aria-hidden="true" className="feature-tile-wash pointer-events-none absolute inset-0 -z-10" />
+      <div aria-hidden="true" className="feature-tile-sheen pointer-events-none absolute inset-0" />
+      <span className="feature-tile-icon flex h-11 w-11 items-center justify-center rounded-xl border border-white bg-white/90 shadow-sm"><Icon aria-hidden="true" className="h-5 w-5" /></span>
+      <div className="relative mt-auto pt-20">
+        <p className="feature-tile-label text-[10px] font-semibold uppercase tracking-[0.12em]">{label}</p>
+        <h3 className="mt-2 text-xl font-semibold leading-snug tracking-tight text-slate-950">{title}</h3>
+        <p className="mt-2 text-sm leading-6 text-slate-600">{text}</p>
+      </div>
+    </motion.article>
+  );
+}
+
+export function FeatureGrid() {
   return (
     <section id="features" aria-labelledby="features-title" className="public-section scroll-mt-20 bg-blue-50/50 px-5 py-20 sm:px-8 sm:py-24">
       <div className="mx-auto max-w-7xl">
@@ -25,23 +67,9 @@ export function FeatureGrid() {
           <p className="mt-4 leading-7 text-slate-600">Bring your people, products, and payments together. Make room for the work that moves you forward.</p>
         </Reveal>
         <div className="mt-10 grid auto-rows-fr gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {features.map(({ icon: Icon, ...feature }, index) => (
-            <Reveal key={feature.image} delay={(index % 3) * 45} className="h-full">
-              <motion.article
-                className="feature-tile polished-border relative isolate flex h-full min-h-[320px] flex-col overflow-hidden rounded-2xl border border-slate-200/80 p-6 sm:p-7"
-                data-tone={feature.tone}
-                whileHover={reduceMotion ? undefined : cardHover}
-              >
-                <div aria-hidden="true" className="feature-tile-art pointer-events-none absolute inset-0 -z-20" style={{ backgroundImage: `url('/images/features/${feature.image}.svg')` }} />
-                <div aria-hidden="true" className="feature-tile-wash pointer-events-none absolute inset-0 -z-10" />
-                <div aria-hidden="true" className="feature-tile-sheen pointer-events-none absolute inset-0" />
-                <span className="feature-tile-icon flex h-11 w-11 items-center justify-center rounded-xl border border-white bg-white/90 shadow-sm"><Icon aria-hidden="true" className="h-5 w-5" /></span>
-                <div className="relative mt-auto pt-20">
-                  <p className="feature-tile-label text-[10px] font-semibold uppercase tracking-[0.12em]">{feature.label}</p>
-                  <h3 className="mt-2 text-xl font-semibold leading-snug tracking-tight text-slate-950">{feature.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">{feature.text}</p>
-                </div>
-              </motion.article>
+          {features.map(({ image, ...feature }, index) => (
+            <Reveal key={image} delay={(index % 3) * 45} className="h-full">
+              <FeatureTile image={image} {...feature} />
             </Reveal>
           ))}
         </div>

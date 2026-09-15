@@ -17,6 +17,9 @@ vi.mock("@/features/reports/hooks", () => ({
   useReport: (...args: unknown[]) => useReportMock(...args),
   useExportReport: () => ({ mutate: mutateMock, isPending: false, isError: false }),
 }));
+vi.mock("@/context/ThemeContext", () => ({
+  useTheme: () => ({ theme: "light", toggleTheme: vi.fn() }),
+}));
 vi.mock("@/context/AuthContext", () => ({
   useAuth: () => ({ hasPermission: hasPermissionMock }),
 }));

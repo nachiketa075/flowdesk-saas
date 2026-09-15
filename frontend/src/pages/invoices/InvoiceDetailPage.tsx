@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Download, Pencil } from "lucide-react";
+import { ArrowLeft, Download, Mail, Pencil } from "lucide-react";
 
 import { downloadInvoicePdf } from "@/api/invoices";
 import { Badge } from "@/components/ui/Badge";
@@ -11,9 +11,14 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import { InvoiceEditModal } from "@/features/invoices/InvoiceEditModal";
+import { SendInvoiceModal } from "@/features/invoices/SendInvoiceModal";
 import { useCancelInvoice, useInvoice, useIssueInvoice } from "@/features/invoices/hooks";
 import type { InvoiceStatus } from "@/types/invoice";
 import { getErrorMessage } from "@/utils/errors";
+
+// Statuses an invoice can be emailed from -- mirrors SENDABLE_STATUSES on the
+// backend (DRAFT hasn't been committed to yet, CANCELLED shouldn't be sent).
+const SENDABLE_STATUSES: InvoiceStatus[] = ["ISSUED", "PARTIALLY_PAID", "PAID", "OVERDUE"];
 
 const STATUS_VARIANT: Record<InvoiceStatus, "gray" | "brand" | "green" | "red" | "amber"> = {
   DRAFT: "gray",
@@ -30,20 +35,31 @@ function address(parts: Array<string | null>) {
 
 export function InvoiceDetailPage() {
   const { invoiceId } = useParams<{ invoiceId: string }>();
-  const { data: invoice, isLoading, isError } = useInvoice(invoiceId);
+  const { data: invoice, isLoading, isError, error: invoiceError, refetch } = useInvoice(invoiceId);
   const { hasPermission } = useAuth();
   const toast = useToast();
   const issue = useIssueInvoice();
   const cancel = useCancelInvoice();
   const [dialog, setDialog] = useState<"issue" | "cancel" | null>(null);
   const [editOpen, setEditOpen] = useState(false);
+  const [sendOpen, setSendOpen] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
 
   if (isLoading) {
     return <div className="flex flex-col gap-3"><Skeleton className="h-8 w-64" /><Skeleton className="h-96 w-full" /></div>;
   }
-  if (isError || !invoice) {
-    return <p className="mt-6 text-sm text-gray-500 dark:text-gray-400">Invoice not found or could not be loaded.</p>;
+  if (isError) {
+    return (
+      <div className="flex flex-col items-center gap-3 px-5 py-12 text-center">
+        <p className="text-sm text-gray-500 dark:text-gray-400">Could not load invoice. {getErrorMessage(invoiceError)}</p>
+        <Button variant="outline" onClick={() => refetch()}>
+          Retry
+        </Button>
+      </div>
+    );
+  }
+  if (!invoice) {
+    return <p className="mt-6 text-sm text-gray-500 dark:text-gray-400">Invoice not found.</p>;
   }
 
   const formatMoney = (value: string) => new Intl.NumberFormat(undefined, { style: "currency", currency: invoice.currency }).format(Number(value));
@@ -88,11 +104,26 @@ export function InvoiceDetailPage() {
             <Button variant="outline" onClick={() => setEditOpen(true)}><Pencil className="h-4 w-4" /> Edit</Button>
           )}
           {invoice.status === "DRAFT" && hasPermission("invoices:issue") && <Button onClick={() => setDialog("issue")}>Issue invoice</Button>}
+          {SENDABLE_STATUSES.includes(invoice.status) && hasPermission("invoices:issue") && (
+            <Button
+              variant="outline"
+              onClick={() => setSendOpen(true)}
+              disabled={!invoice.customer_email}
+              title={!invoice.customer_email ? "Customer does not have an email address on file" : undefined}
+            >
+              <Mail className="h-4 w-4" /> Send Invoice
+            </Button>
+          )}
           {!["PAID", "CANCELLED"].includes(invoice.status) && Number(invoice.amount_paid) === 0 && hasPermission("invoices:cancel") && (
             <Button variant="danger" onClick={() => setDialog("cancel")}>Cancel invoice</Button>
           )}
         </div>
       </div>
+      {SENDABLE_STATUSES.includes(invoice.status) && hasPermission("invoices:issue") && !invoice.customer_email && (
+        <p className="mt-2 text-xs text-amber-600 dark:text-amber-400 print:hidden">
+          This customer has no email address on file, so the invoice can&apos;t be emailed.
+        </p>
+      )}
 
       <Card className="mt-6 overflow-hidden">
         <CardContent className="p-6 sm:p-8">
@@ -169,6 +200,7 @@ export function InvoiceDetailPage() {
       </div>
 
       <InvoiceEditModal invoice={invoice} isOpen={editOpen} onClose={() => setEditOpen(false)} />
+      <SendInvoiceModal invoice={invoice} isOpen={sendOpen} onClose={() => setSendOpen(false)} />
       <ConfirmDialog
         isOpen={dialog !== null}
         onClose={() => setDialog(null)}

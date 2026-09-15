@@ -30,7 +30,7 @@ export function UsersPage() {
   const [pendingDelete, setPendingDelete] = useState<BusinessUser | null>(null);
   const [editingUser, setEditingUser] = useState<BusinessUser | null>(null);
 
-  const { data, isLoading } = useUsers(page);
+  const { data, isLoading, isError, error, refetch } = useUsers(page);
   const deleteUser = useDeleteUser();
 
   const canCreate = hasPermission("users:create");
@@ -66,6 +66,13 @@ export function UsersPage() {
       <Card className="mt-6 overflow-hidden">
         {isLoading ? (
           <TableSkeleton rows={5} cols={5} />
+        ) : isError ? (
+          <div className="flex flex-col items-center gap-3 px-5 py-12 text-center">
+            <p className="text-sm text-gray-500 dark:text-gray-400">Could not load users. {getErrorMessage(error)}</p>
+            <Button variant="outline" onClick={() => refetch()}>
+              Retry
+            </Button>
+          </div>
         ) : !data || data.items.length === 0 ? (
           <EmptyState icon={UserCog} title="No users yet" description="Add your first team member to get started." />
         ) : (

@@ -14,6 +14,7 @@ import { useGenerateInvoice, useInvoices } from "@/features/invoices/hooks";
 import { useConfirmOrder, useOrder, useUpdateOrderStatus } from "@/features/orders/hooks";
 import { usePayments } from "@/features/payments/hooks";
 import { RecordPaymentModal } from "@/features/payments/RecordPaymentModal";
+import { formatMoney } from "@/utils/currency";
 import { getErrorMessage } from "@/utils/errors";
 import type { OrderPaymentStatus, OrderStatus } from "@/types/order";
 
@@ -61,9 +62,10 @@ function Field({ label, value }: { label: string; value: string }) {
 export function OrderDetailPage() {
   const { orderId } = useParams<{ orderId: string }>();
   const navigate = useNavigate();
-  const { hasPermission } = useAuth();
+  const { hasPermission, user } = useAuth();
+  const currency = user?.business_currency ?? "USD";
   const { success, error: toastError } = useToast();
-  const { data: order, isLoading } = useOrder(orderId);
+  const { data: order, isLoading, isError, error: orderError, refetch } = useOrder(orderId);
   const { data: payments } = usePayments({ page: 1, pageSize: 50, orderId });
   const confirmOrder = useConfirmOrder();
   const updateStatus = useUpdateOrderStatus();
@@ -120,6 +122,17 @@ export function OrderDetailPage() {
       <div className="flex flex-col gap-3">
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="flex flex-col items-center gap-3 px-5 py-12 text-center">
+        <p className="text-sm text-gray-500 dark:text-gray-400">Could not load order. {getErrorMessage(orderError)}</p>
+        <Button variant="outline" onClick={() => refetch()}>
+          Retry
+        </Button>
       </div>
     );
   }
@@ -218,14 +231,14 @@ export function OrderDetailPage() {
                         </td>
                         <td className="px-5 py-3 text-gray-600 dark:text-gray-300">{item.quantity}</td>
                         <td className="px-5 py-3 text-gray-600 dark:text-gray-300">
-                          ${Number(item.unit_price).toFixed(2)}
+                          {formatMoney(item.unit_price, currency)}
                         </td>
                         <td className="px-5 py-3 text-gray-600 dark:text-gray-300">
-                          ${Number(item.discount).toFixed(2)}
+                          {formatMoney(item.discount, currency)}
                         </td>
-                        <td className="px-5 py-3 text-gray-600 dark:text-gray-300">${Number(item.tax).toFixed(2)}</td>
+                        <td className="px-5 py-3 text-gray-600 dark:text-gray-300">{formatMoney(item.tax, currency)}</td>
                         <td className="px-5 py-3 text-right font-medium text-gray-900 dark:text-gray-100">
-                          ${Number(item.line_total).toFixed(2)}
+                          {formatMoney(item.line_total, currency)}
                         </td>
                       </tr>
                     ))}
@@ -235,19 +248,19 @@ export function OrderDetailPage() {
               <div className="flex flex-col gap-1.5 border-t border-gray-100 px-5 py-4 text-sm dark:border-gray-800">
                 <div className="flex justify-between text-gray-500 dark:text-gray-400">
                   <span>Subtotal</span>
-                  <span>${Number(order.subtotal).toFixed(2)}</span>
+                  <span>{formatMoney(order.subtotal, currency)}</span>
                 </div>
                 <div className="flex justify-between text-gray-500 dark:text-gray-400">
                   <span>Discount</span>
-                  <span>-${Number(order.discount).toFixed(2)}</span>
+                  <span>-{formatMoney(order.discount, currency)}</span>
                 </div>
                 <div className="flex justify-between text-gray-500 dark:text-gray-400">
                   <span>Tax</span>
-                  <span>${Number(order.tax).toFixed(2)}</span>
+                  <span>{formatMoney(order.tax, currency)}</span>
                 </div>
                 <div className="flex justify-between border-t border-gray-100 pt-1.5 text-base font-semibold text-gray-900 dark:border-gray-800 dark:text-gray-100">
                   <span>Total</span>
-                  <span>${Number(order.total).toFixed(2)}</span>
+                  <span>{formatMoney(order.total, currency)}</span>
                 </div>
               </div>
               {order.notes && (
@@ -273,7 +286,7 @@ export function OrderDetailPage() {
                   {payments.items.map((p) => (
                     <div key={p.id} className="flex items-center justify-between px-5 py-3 text-sm">
                       <div>
-                        <p className="font-medium text-gray-900 dark:text-gray-100">${Number(p.amount).toFixed(2)}</p>
+                        <p className="font-medium text-gray-900 dark:text-gray-100">{formatMoney(p.amount, currency)}</p>
                         <p className="text-xs text-gray-400">
                           {p.method.replace("_", " ")} &middot; {new Date(p.paid_at).toLocaleDateString()}
                           {p.reference_number ? ` · ${p.reference_number}` : ""}
@@ -297,8 +310,8 @@ export function OrderDetailPage() {
               <CardContent>
                 <dl className="flex flex-col gap-4">
                   <Field label="Customer" value={order.customer_name} />
-                  <Field label="Amount paid" value={`$${Number(order.amount_paid).toFixed(2)}`} />
-                  <Field label="Balance due" value={`$${balanceDue.toFixed(2)}`} />
+                  <Field label="Amount paid" value={formatMoney(order.amount_paid, currency)} />
+                  <Field label="Balance due" value={formatMoney(balanceDue, currency)} />
                   {order.confirmed_at && (
                     <Field label="Confirmed" value={new Date(order.confirmed_at).toLocaleString()} />
                   )}

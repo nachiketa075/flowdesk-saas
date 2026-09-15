@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Receipt } from "lucide-react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, FileText, Receipt } from "lucide-react";
 
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -10,6 +10,7 @@ import { Pagination } from "@/components/ui/Pagination";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useCustomer, useCustomerOrders, useCustomerSummary } from "@/features/customers/hooks";
 import { formatMoney } from "@/utils/currency";
+import { getErrorMessage } from "@/utils/errors";
 
 function Field({ label, value }: { label: string; value: string | null | undefined }) {
   return (
@@ -22,8 +23,9 @@ function Field({ label, value }: { label: string; value: string | null | undefin
 
 export function CustomerDetailPage() {
   const { customerId } = useParams<{ customerId: string }>();
+  const navigate = useNavigate();
   const [orderPage, setOrderPage] = useState(1);
-  const { data: customer, isLoading } = useCustomer(customerId);
+  const { data: customer, isLoading, isError, error: customerError, refetch } = useCustomer(customerId);
   const summary = useCustomerSummary(customerId);
   const orders = useCustomerOrders(customerId, orderPage);
 
@@ -41,13 +43,25 @@ export function CustomerDetailPage() {
           <Skeleton className="h-8 w-64" />
           <Skeleton className="h-40 w-full" />
         </div>
+      ) : isError ? (
+        <div className="mt-4 flex flex-col items-center gap-3 px-5 py-12 text-center">
+          <p className="text-sm text-gray-500 dark:text-gray-400">Could not load customer. {getErrorMessage(customerError)}</p>
+          <Button variant="outline" onClick={() => refetch()}>
+            Retry
+          </Button>
+        </div>
       ) : customer ? (
         <>
-          <div className="mt-3">
-            <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">{customer.name}</h1>
-            {customer.company && (
-              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{customer.company}</p>
-            )}
+          <div className="mt-3 flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">{customer.name}</h1>
+              {customer.company && (
+                <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{customer.company}</p>
+              )}
+            </div>
+            <Button variant="outline" onClick={() => navigate(`/customers/${customerId}/statement`)}>
+              <FileText className="h-4 w-4" /> Customer Statement
+            </Button>
           </div>
 
           <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">

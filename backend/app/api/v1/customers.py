@@ -1,6 +1,6 @@
 import uuid
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 
 from app.api.v1.deps import get_current_business_id, require_permission
@@ -14,8 +14,12 @@ from app.repositories.customer_repository import CustomerRepository
 from app.repositories.order_repository import OrderRepository
 from app.schemas.common import paginate_meta
 from app.schemas.customer import CustomerCreateRequest, CustomerFinancialSummary, CustomerRead, CustomerUpdateRequest
+from app.schemas.customer_statement import (
+    CustomerStatementBusiness, CustomerStatementCustomer, CustomerStatementRow, CustomerStatementSummary,
+)
 from app.schemas.order import OrderSummary
 from app.services.customer_service import CustomerService
+from app.services.customer_statement_service import CustomerStatementService
 
 router = APIRouter(prefix="/customers", tags=["customers"])
 
@@ -39,6 +43,43 @@ def get_customer_summary(
     currency = db.query(Business.currency).filter(Business.id == business_id).scalar()
     data = CustomerFinancialSummary(total_paid=total_paid, outstanding_balance=outstanding_balance, total_orders=total_orders, currency=currency)
     return success(data=data.model_dump(mode="json"))
+
+
+@router.get("/{customer_id}/statement")
+def get_customer_statement(
+    customer_id: uuid.UUID,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+    db: Session = Depends(get_db),
+    business_id: uuid.UUID = Depends(get_current_business_id),
+    _: User = Depends(require_permission("customers:read")),
+):
+    result = CustomerStatementService(db, business_id).build(customer_id, page=page, page_size=page_size)
+    return success(
+        data={
+            "business": CustomerStatementBusiness.model_validate(result["business"]).model_dump(mode="json"),
+            "customer": CustomerStatementCustomer.model_validate(result["customer"]).model_dump(mode="json"),
+            "summary": CustomerStatementSummary(**result["summary"]).model_dump(mode="json"),
+            "generated_at": result["generated_at"].isoformat(),
+            "rows": [CustomerStatementRow(**row).model_dump(mode="json") for row in result["rows"]],
+        },
+        meta=paginate_meta(page, page_size, result["total"]).model_dump(),
+    )
+
+
+@router.get("/{customer_id}/statement/pdf")
+def download_customer_statement_pdf(
+    customer_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    business_id: uuid.UUID = Depends(get_current_business_id),
+    _: User = Depends(require_permission("customers:read")),
+):
+    filename, content = CustomerStatementService(db, business_id).render_pdf(customer_id)
+    return Response(
+        content=content,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 @router.get("/{customer_id}/orders")

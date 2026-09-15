@@ -1,4 +1,4 @@
-import { LogOut, Menu, Moon, Sun, UserCircle } from "lucide-react";
+import { LogOut, Menu, Moon, Search, Sun, UserCircle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import { Dropdown, DropdownItem } from "@/components/ui/Dropdown";
@@ -9,9 +9,12 @@ import { NotificationBell } from "@/features/notifications/NotificationBell";
 
 interface TopbarProps {
   onMenuClick: () => void;
+  onSearchClick: () => void;
 }
 
-export function Topbar({ onMenuClick }: TopbarProps) {
+const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform ?? navigator.userAgent);
+
+export function Topbar({ onMenuClick, onSearchClick }: TopbarProps) {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { success } = useToast();
@@ -33,7 +36,19 @@ export function Topbar({ onMenuClick }: TopbarProps) {
         <Menu className="h-5 w-5" />
       </button>
 
-      <div className="hidden lg:block" />
+      <button
+        onClick={onSearchClick}
+        aria-label="Search FlowDesk"
+        className="flex h-9 items-center gap-2 rounded-lg border border-gray-200 px-2.5 text-gray-400 hover:border-gray-300 hover:text-gray-500 dark:border-gray-700 dark:hover:border-gray-600 dark:hover:text-gray-400 sm:w-64 sm:justify-between sm:px-3"
+      >
+        <span className="flex items-center gap-2">
+          <Search className="h-4 w-4 shrink-0" />
+          <span className="hidden text-sm sm:inline">Search…</span>
+        </span>
+        <kbd className="hidden rounded border border-gray-200 px-1.5 py-0.5 text-[10px] font-medium sm:block dark:border-gray-700">
+          {isMac ? "⌘ K" : "Ctrl K"}
+        </kbd>
+      </button>
 
       <div className="flex items-center gap-1.5">
         <button

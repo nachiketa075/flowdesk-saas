@@ -37,6 +37,7 @@ def _user_me_payload(user: User) -> dict:
         id=user.id,
         business_id=user.business_id,
         business_name=user.business.name,
+        business_currency=user.business.currency,
         email=user.email,
         full_name=user.full_name,
         role=user.role.name,

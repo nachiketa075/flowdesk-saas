@@ -4,6 +4,7 @@ export interface CurrentUser {
   id: string;
   business_id: string;
   business_name: string;
+  business_currency: string;
   email: string;
   full_name: string;
   role: RoleName;

@@ -186,7 +186,7 @@ class AuthService:
 
         get_mail_service().send(
             to=user.email,
-            subject="Reset your BusinessOS password",
+            subject=f"Reset your {settings.APP_NAME} password",
             body=f"Use this token to reset your password (valid "
             f"{settings.PASSWORD_RESET_TOKEN_EXPIRE_MINUTES} minutes): {raw_token}",
         )

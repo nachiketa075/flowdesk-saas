@@ -12,6 +12,7 @@ import { useAuth } from "@/context/AuthContext";
 import { InventoryAdjustmentModal } from "@/features/inventory/InventoryAdjustmentModal";
 import { useInventoryTransactions } from "@/features/inventory/hooks";
 import { useProducts } from "@/features/products/hooks";
+import { getErrorMessage } from "@/utils/errors";
 import type { InventoryTransactionType } from "@/types/inventory";
 
 const TYPE_VARIANT: Record<InventoryTransactionType, "gray" | "brand" | "green" | "red" | "amber"> = {
@@ -28,7 +29,7 @@ export function InventoryPage() {
   const [isAdjustOpen, setIsAdjustOpen] = useState(false);
 
   const { data: products } = useProducts({ page: 1, pageSize: 100 });
-  const { data, isLoading } = useInventoryTransactions({ page, productId: productId || undefined });
+  const { data, isLoading, isError, error, refetch } = useInventoryTransactions({ page, productId: productId || undefined });
   const canCreate = hasPermission("inventory:create");
 
   return (
@@ -66,6 +67,13 @@ export function InventoryPage() {
       <Card className="mt-4 overflow-hidden">
         {isLoading ? (
           <TableSkeleton rows={6} cols={5} />
+        ) : isError ? (
+          <div className="flex flex-col items-center gap-3 px-5 py-12 text-center">
+            <p className="text-sm text-gray-500 dark:text-gray-400">Could not load inventory transactions. {getErrorMessage(error)}</p>
+            <Button variant="outline" onClick={() => refetch()}>
+              Retry
+            </Button>
+          </div>
         ) : !data || data.items.length === 0 ? (
           <EmptyState
             icon={ClipboardList}

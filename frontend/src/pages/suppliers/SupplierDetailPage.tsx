@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Package } from "lucide-react";
+import { ArrowLeft, Package, PackagePlus } from "lucide-react";
 
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -8,8 +8,21 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Pagination } from "@/components/ui/Pagination";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { useAuth } from "@/context/AuthContext";
 import { useProducts } from "@/features/products/hooks";
+import { usePurchaseOrders } from "@/features/purchaseOrders/hooks";
 import { useSupplier } from "@/features/suppliers/hooks";
+import { formatMoney } from "@/utils/currency";
+import { getErrorMessage } from "@/utils/errors";
+import type { PurchaseOrderStatus } from "@/types/purchaseOrder";
+
+const PO_STATUS_VARIANT: Record<PurchaseOrderStatus, "gray" | "brand" | "green" | "red" | "amber"> = {
+  DRAFT: "gray",
+  ORDERED: "brand",
+  PARTIALLY_RECEIVED: "amber",
+  RECEIVED: "green",
+  CANCELLED: "red",
+};
 
 function Field({ label, value }: { label: string; value: string | null | undefined }) {
   return (
@@ -22,9 +35,12 @@ function Field({ label, value }: { label: string; value: string | null | undefin
 
 export function SupplierDetailPage() {
   const { supplierId } = useParams<{ supplierId: string }>();
+  const { hasPermission } = useAuth();
   const [productPage, setProductPage] = useState(1);
-  const { data: supplier, isLoading } = useSupplier(supplierId);
+  const { data: supplier, isLoading, isError, error: supplierError, refetch } = useSupplier(supplierId);
   const products = useProducts({ page: productPage, pageSize: 10, supplierId, sortBy: "name", sortDir: "asc" });
+  const canReadPurchaseOrders = hasPermission("purchase_orders:read");
+  const purchaseOrders = usePurchaseOrders({ page: 1, pageSize: 5, supplierId }, canReadPurchaseOrders && Boolean(supplierId));
 
   return (
     <div>
@@ -39,6 +55,13 @@ export function SupplierDetailPage() {
         <div className="mt-4 flex flex-col gap-3">
           <Skeleton className="h-8 w-64" />
           <Skeleton className="h-40 w-full" />
+        </div>
+      ) : isError ? (
+        <div className="mt-4 flex flex-col items-center gap-3 px-5 py-12 text-center">
+          <p className="text-sm text-gray-500 dark:text-gray-400">Could not load supplier. {getErrorMessage(supplierError)}</p>
+          <Button variant="outline" onClick={() => refetch()}>
+            Retry
+          </Button>
         </div>
       ) : supplier ? (
         <>
@@ -134,6 +157,73 @@ export function SupplierDetailPage() {
             </Card>
           </div>
 
+          {canReadPurchaseOrders && (
+            <div className="mt-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Recent purchase orders</CardTitle>
+                </CardHeader>
+                {purchaseOrders.isLoading ? (
+                  <div className="p-5">
+                    <Skeleton className="h-32" />
+                  </div>
+                ) : purchaseOrders.isError ? (
+                  <EmptyState
+                    icon={PackagePlus}
+                    title="Could not load purchase orders"
+                    description="Try loading this supplier's purchase orders again."
+                    action={
+                      <Button variant="outline" onClick={() => purchaseOrders.refetch()}>
+                        Retry
+                      </Button>
+                    }
+                  />
+                ) : purchaseOrders.data && purchaseOrders.data.items.length > 0 ? (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-sm">
+                      <thead className="border-b border-gray-100 text-xs uppercase tracking-wide text-gray-500 dark:border-gray-800 dark:text-gray-400">
+                        <tr>
+                          <th className="px-5 py-2.5 font-medium">PO number</th>
+                          <th className="px-5 py-2.5 font-medium">Date</th>
+                          <th className="px-5 py-2.5 font-medium">Status</th>
+                          <th className="px-5 py-2.5 font-medium">Total</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                        {purchaseOrders.data.items.map((po) => (
+                          <tr key={po.id}>
+                            <td className="px-5 py-2.5">
+                              <Link
+                                to={`/purchase-orders/${po.id}`}
+                                className="font-medium text-gray-900 hover:text-brand-600 dark:text-gray-100 dark:hover:text-brand-400"
+                              >
+                                {po.purchase_order_number}
+                              </Link>
+                            </td>
+                            <td className="px-5 py-2.5 text-gray-500 dark:text-gray-400">
+                              {new Date(po.order_date).toLocaleDateString()}
+                            </td>
+                            <td className="px-5 py-2.5">
+                              <Badge variant={PO_STATUS_VARIANT[po.status]}>{po.status.replace("_", " ")}</Badge>
+                            </td>
+                            <td className="px-5 py-2.5 text-gray-600 dark:text-gray-300">
+                              {formatMoney(po.total, po.currency)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <EmptyState
+                    icon={PackagePlus}
+                    title="No purchase orders yet"
+                    description="Purchase orders placed with this supplier will appear here."
+                  />
+                )}
+              </Card>
+            </div>
+          )}
         </>
       ) : (
         <p className="mt-6 text-sm text-gray-500 dark:text-gray-400">Supplier not found.</p>

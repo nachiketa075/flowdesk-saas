@@ -92,6 +92,7 @@ class OrderService:
         if customer is None:
             raise ValidationAppError("customer_id does not refer to a customer in this business")
 
+        business = self.db.get(Business, self.business_id)
         items, subtotal = self._build_items(data.items)
         total = self._compute_total(items, subtotal, data.discount, data.tax)
         order_number = self.repo.next_order_number()
@@ -124,7 +125,7 @@ class OrderService:
             business_id=self.business_id,
             type=NotificationType.NEW_ORDER,
             title=f"New order {order_number}",
-            message=f"Order {order_number} for {customer.name} totaling ${total}.",
+            message=f"Order {order_number} for {customer.name} totaling {business.currency} {total}.",
             entity_type="order",
             entity_id=str(order.id),
         )

@@ -7,9 +7,11 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { Select } from "@/components/ui/Select";
+import { useAuth } from "@/context/AuthContext";
 import { useAllCustomers } from "@/features/customers/hooks";
 import { useProducts } from "@/features/products/hooks";
 import { useToast } from "@/context/ToastContext";
+import { formatMoney } from "@/utils/currency";
 import { getErrorMessage } from "@/utils/errors";
 import { orderSchema, type OrderFormValues } from "./schemas";
 import { useCreateOrder, useUpdateOrder } from "./hooks";
@@ -34,6 +36,8 @@ const EMPTY_VALUES: OrderFormValues = {
 export function OrderFormModal({ isOpen, onClose, order }: OrderFormModalProps) {
   const isEdit = Boolean(order);
   const { success, error: toastError } = useToast();
+  const { user } = useAuth();
+  const currency = user?.business_currency ?? "USD";
   const { data: customers } = useAllCustomers();
   const { data: products } = useProducts({ page: 1, pageSize: 100, status: "ACTIVE" });
   const createOrder = useCreateOrder();
@@ -220,7 +224,7 @@ export function OrderFormModal({ isOpen, onClose, order }: OrderFormModalProps) 
 
         <div className="flex items-center justify-between rounded-lg bg-gray-50 px-4 py-3 text-sm dark:bg-gray-800/50">
           <span className="text-gray-500 dark:text-gray-400">Items subtotal</span>
-          <span className="font-semibold text-gray-900 dark:text-gray-100">${subtotal.toFixed(2)}</span>
+          <span className="font-semibold text-gray-900 dark:text-gray-100">{formatMoney(subtotal, currency)}</span>
         </div>
 
         <div className="mt-2 flex justify-end gap-3">

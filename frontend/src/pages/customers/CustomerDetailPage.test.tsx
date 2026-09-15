@@ -16,4 +16,8 @@ describe("CustomerDetailPage data", () => {
   });
   it("renders real currency-aware financials and order history", () => { renderPage(); expect(screen.getByText(/€40\.00/)).toBeInTheDocument(); expect(screen.getByText(/€60\.00/)).toBeInTheDocument(); expect(screen.getByText("ORD-1")).toBeInTheDocument(); expect(screen.queryByText(/once the order management module is built/i)).not.toBeInTheDocument(); });
   it("renders the real empty history state", () => { useCustomerOrders.mockReturnValue({ data: { items: [], meta: { page: 1, page_size: 10, total: 0, total_pages: 0 } }, isLoading: false, isError: false }); renderPage(); expect(screen.getByText("No orders yet")).toBeInTheDocument(); });
+  it("shows a Customer Statement action", () => {
+    renderPage();
+    expect(screen.getByRole("button", { name: "Customer Statement" })).toBeInTheDocument();
+  });
 });

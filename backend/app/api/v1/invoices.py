@@ -119,6 +119,17 @@ def download_invoice_pdf(
     )
 
 
+@router.post("/{invoice_id}/send-email")
+def send_invoice_email(
+    invoice_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    business_id: uuid.UUID = Depends(get_current_business_id),
+    actor: User = Depends(require_permission("invoices:issue")),
+):
+    invoice = InvoiceService(db, business_id).send_invoice_email(invoice_id, actor)
+    return success(data=InvoiceRead.from_model(invoice).model_dump(mode="json"))
+
+
 @router.get("/{invoice_id}")
 def get_invoice(
     invoice_id: uuid.UUID,

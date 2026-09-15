@@ -23,6 +23,15 @@ export function useCustomerSummary(id: string | undefined) {
   return useQuery({ queryKey: ["customers", "summary", id], queryFn: () => customersApi.getCustomerSummary(id!), enabled: Boolean(id) });
 }
 
+export function useCustomerStatement(id: string | undefined, page: number) {
+  return useQuery({
+    queryKey: ["customers", "statement", id, page],
+    queryFn: () => customersApi.getCustomerStatement(id!, page),
+    enabled: Boolean(id),
+    placeholderData: (previous) => previous,
+  });
+}
+
 export function useCustomerOrders(id: string | undefined, page: number) {
   return useQuery({
     queryKey: ["customers", "orders", id, page], queryFn: () => customersApi.getCustomerOrders(id!, page),

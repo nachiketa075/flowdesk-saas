@@ -17,6 +17,7 @@ import { useCategories } from "@/features/categories/hooks";
 import { ManageCategoriesModal } from "@/features/categories/ManageCategoriesModal";
 import { ProductFormModal } from "@/features/products/ProductFormModal";
 import { useDeleteProduct, useProducts } from "@/features/products/hooks";
+import { formatMoney } from "@/utils/currency";
 import { getErrorMessage } from "@/utils/errors";
 import type { Product, ProductStatus } from "@/types/product";
 
@@ -27,8 +28,9 @@ const STATUS_VARIANT: Record<ProductStatus, "green" | "gray" | "red"> = {
 };
 
 export function ProductsPage() {
-  const { hasPermission } = useAuth();
+  const { hasPermission, user } = useAuth();
   const { success, error: toastError } = useToast();
+  const currency = user?.business_currency ?? "USD";
   const { data: categories } = useCategories();
 
   const [page, setPage] = useState(1);
@@ -43,7 +45,7 @@ export function ProductsPage() {
   const [isManageCategoriesOpen, setIsManageCategoriesOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<Product | null>(null);
 
-  const { data, isLoading } = useProducts({
+  const { data, isLoading, isError, error, refetch } = useProducts({
     page,
     search,
     categoryId: categoryId || undefined,
@@ -132,6 +134,13 @@ export function ProductsPage() {
       <Card className="mt-4 overflow-hidden">
         {isLoading ? (
           <TableSkeleton rows={6} cols={6} />
+        ) : isError ? (
+          <div className="flex flex-col items-center gap-3 px-5 py-12 text-center">
+            <p className="text-sm text-gray-500 dark:text-gray-400">Could not load products. {getErrorMessage(error)}</p>
+            <Button variant="outline" onClick={() => refetch()}>
+              Retry
+            </Button>
+          </div>
         ) : !data || data.items.length === 0 ? (
           <EmptyState
             icon={Boxes}
@@ -175,7 +184,7 @@ export function ProductsPage() {
                       </span>
                     </td>
                     <td className="px-5 py-3 text-gray-700 dark:text-gray-300">
-                      ${Number(p.selling_price).toFixed(2)}
+                      {formatMoney(p.selling_price, currency)}
                     </td>
                     <td className="px-5 py-3">
                       <Badge variant={STATUS_VARIANT[p.status]}>{p.status}</Badge>

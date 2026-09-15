@@ -60,3 +60,7 @@ export function useIssueInvoice() {
 export function useCancelInvoice() {
   return useInvoiceAction(invoicesApi.cancelInvoice);
 }
+
+export function useSendInvoiceEmail() {
+  return useInvoiceAction(invoicesApi.sendInvoiceEmail);
+}

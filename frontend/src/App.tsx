@@ -14,7 +14,9 @@ import { RegisterPage } from "@/pages/auth/RegisterPage";
 import { ResetPasswordPage } from "@/pages/auth/ResetPasswordPage";
 import { AccessRestrictedPage } from "@/pages/AccessRestrictedPage";
 import { CustomerDetailPage } from "@/pages/customers/CustomerDetailPage";
+import { CustomerStatementPage } from "@/pages/customers/CustomerStatementPage";
 import { CustomersPage } from "@/pages/customers/CustomersPage";
+import { ExpensesPage } from "@/pages/expenses/ExpensesPage";
 import { LandingPage } from "@/pages/LandingPage";
 import { InventoryPage } from "@/pages/inventory/InventoryPage";
 import { InvoiceDetailPage } from "@/pages/invoices/InvoiceDetailPage";
@@ -25,6 +27,10 @@ import { OrdersPage } from "@/pages/orders/OrdersPage";
 import { PaymentsPage } from "@/pages/payments/PaymentsPage";
 import { ProductDetailPage } from "@/pages/products/ProductDetailPage";
 import { ProductsPage } from "@/pages/products/ProductsPage";
+import { PurchaseOrderDetailPage } from "@/pages/purchaseOrders/PurchaseOrderDetailPage";
+import { PurchaseOrdersPage } from "@/pages/purchaseOrders/PurchaseOrdersPage";
+import { QuotationDetailPage } from "@/pages/quotations/QuotationDetailPage";
+import { QuotationsPage } from "@/pages/quotations/QuotationsPage";
 import { ProfilePage } from "@/pages/settings/ProfilePage";
 import { BusinessSettingsPage } from "@/pages/settings/BusinessSettingsPage";
 import { SupplierDetailPage } from "@/pages/suppliers/SupplierDetailPage";
@@ -57,6 +63,7 @@ function App() {
               <Route element={<PermissionRoute permission="customers:read" />}>
                 <Route path="/customers" element={<CustomersPage />} />
                 <Route path="/customers/:customerId" element={<CustomerDetailPage />} />
+                <Route path="/customers/:customerId/statement" element={<CustomerStatementPage />} />
               </Route>
 
               <Route element={<PermissionRoute permission="products:read" />}>
@@ -69,6 +76,11 @@ function App() {
                 <Route path="/suppliers/:supplierId" element={<SupplierDetailPage />} />
               </Route>
 
+              <Route element={<PermissionRoute permission="purchase_orders:read" />}>
+                <Route path="/purchase-orders" element={<PurchaseOrdersPage />} />
+                <Route path="/purchase-orders/:purchaseOrderId" element={<PurchaseOrderDetailPage />} />
+              </Route>
+
               <Route element={<PermissionRoute permission="inventory:read" />}>
                 <Route path="/inventory" element={<InventoryPage />} />
               </Route>
@@ -78,12 +90,20 @@ function App() {
                 <Route path="/orders/:orderId" element={<OrderDetailPage />} />
               </Route>
 
+              <Route element={<PermissionRoute permission="quotations:read" />}>
+                <Route path="/quotations" element={<QuotationsPage />} />
+                <Route path="/quotations/:quotationId" element={<QuotationDetailPage />} />
+              </Route>
+
               <Route element={<PermissionRoute permission="invoices:read" />}>
                 <Route path="/invoices" element={<InvoicesPage />} />
                 <Route path="/invoices/:invoiceId" element={<InvoiceDetailPage />} />
               </Route>
               <Route element={<PermissionRoute permission="payments:read" />}>
                 <Route path="/payments" element={<PaymentsPage />} />
+              </Route>
+              <Route element={<PermissionRoute permission="expenses:read" />}>
+                <Route path="/expenses" element={<ExpensesPage />} />
               </Route>
               <Route element={<PermissionRoute permission="reports:read" />}>
                 <Route path="/reports" element={<Suspense fallback={<Skeleton className="h-96" />}><ReportsPage /></Suspense>} />

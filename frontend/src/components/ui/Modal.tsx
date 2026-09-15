@@ -38,14 +38,14 @@ export function Modal({ isOpen, onClose, title, description, children, maxWidth 
         aria-hidden="true"
       />
       <motion.div
-        initial={{ opacity: 0, scale: reduceMotion ? 1 : 0.97, y: reduceMotion ? 0 : 12 }}
+        initial={{ opacity: 0, scale: reduceMotion ? 1 : 0.93, y: reduceMotion ? 0 : 18 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: reduceMotion ? 1 : 0.97, y: reduceMotion ? 0 : 8 }}
-        transition={{ duration: reduceMotion ? 0.15 : 0.24, ease: [0.22, 1, 0.36, 1] }}
+        exit={{ opacity: 0, scale: reduceMotion ? 1 : 0.95, y: reduceMotion ? 0 : 10 }}
+        transition={{ duration: reduceMotion ? 0.15 : 0.26, ease: [0.22, 1, 0.36, 1] }}
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
-        className={`relative z-10 flex w-full ${maxWidth} max-h-[85vh] flex-col rounded-2xl border border-gray-200 bg-white p-6 shadow-xl dark:border-gray-800 dark:bg-gray-900`}
+        className={`relative z-10 flex w-full ${maxWidth} max-h-[85vh] flex-col rounded-2xl border border-gray-200 bg-white p-6 shadow-xl dark:border-white/[0.08] dark:bg-gradient-to-b dark:from-slate-900 dark:to-slate-950 dark:shadow-[0_0_0_1px_rgba(99,102,241,0.12),0_30px_60px_-20px_rgba(0,0,0,0.7)]`}
       >
         <div className="mb-4 flex items-start justify-between">
           <div>

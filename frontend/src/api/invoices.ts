@@ -58,6 +58,11 @@ export async function cancelInvoice(id: string): Promise<Invoice> {
   return data.data;
 }
 
+export async function sendInvoiceEmail(id: string): Promise<Invoice> {
+  const { data } = await apiClient.post<ApiSuccess<Invoice>>(`/invoices/${id}/send-email`);
+  return data.data;
+}
+
 export async function downloadInvoicePdf(id: string, invoiceNumber: string): Promise<void> {
   const response = await apiClient.get<Blob>(`/invoices/${id}/pdf`, { responseType: "blob" });
   const url = URL.createObjectURL(response.data);

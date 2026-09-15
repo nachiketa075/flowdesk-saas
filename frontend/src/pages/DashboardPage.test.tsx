@@ -16,6 +16,9 @@ vi.mock("recharts", () => ({
 vi.mock("@/features/dashboard/hooks", () => ({
   useDashboardSummary: () => useDashboardSummaryMock(),
 }));
+vi.mock("@/context/ThemeContext", () => ({
+  useTheme: () => ({ theme: "light", toggleTheme: vi.fn() }),
+}));
 vi.mock("@/context/AuthContext", () => ({
   useAuth: () => ({
     user: { full_name: "Jordan Rivers", business_name: "Rivers Trading Co" },

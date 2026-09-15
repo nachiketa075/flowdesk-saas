@@ -3,12 +3,16 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, History } from "lucide-react";
 
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Pagination } from "@/components/ui/Pagination";
 import { Skeleton, TableSkeleton } from "@/components/ui/Skeleton";
+import { useAuth } from "@/context/AuthContext";
 import { useProductTransactions } from "@/features/inventory/hooks";
 import { useProduct } from "@/features/products/hooks";
+import { formatMoney } from "@/utils/currency";
+import { getErrorMessage } from "@/utils/errors";
 import type { ProductStatus } from "@/types/product";
 
 const STATUS_VARIANT: Record<ProductStatus, "green" | "gray" | "red"> = {
@@ -28,9 +32,11 @@ function Field({ label, value }: { label: string; value: string }) {
 
 export function ProductDetailPage() {
   const { productId } = useParams<{ productId: string }>();
-  const { data: product, isLoading } = useProduct(productId);
+  const { data: product, isLoading, isError, error: productError, refetch } = useProduct(productId);
   const [txPage, setTxPage] = useState(1);
   const { data: transactions, isLoading: isTxLoading } = useProductTransactions(productId, { page: txPage });
+  const { user } = useAuth();
+  const currency = user?.business_currency ?? "USD";
 
   return (
     <div>
@@ -45,6 +51,13 @@ export function ProductDetailPage() {
         <div className="mt-4 flex flex-col gap-3">
           <Skeleton className="h-8 w-64" />
           <Skeleton className="h-40 w-full" />
+        </div>
+      ) : isError ? (
+        <div className="mt-4 flex flex-col items-center gap-3 px-5 py-12 text-center">
+          <p className="text-sm text-gray-500 dark:text-gray-400">Could not load product. {getErrorMessage(productError)}</p>
+          <Button variant="outline" onClick={() => refetch()}>
+            Retry
+          </Button>
         </div>
       ) : product ? (
         <>
@@ -64,8 +77,8 @@ export function ProductDetailPage() {
                   <dl className="grid grid-cols-2 gap-4">
                     <Field label="Category" value={product.category_name || "—"} />
                     <Field label="Supplier" value={product.supplier_name || "—"} />
-                    <Field label="Cost price" value={`$${Number(product.cost_price).toFixed(2)}`} />
-                    <Field label="Selling price" value={`$${Number(product.selling_price).toFixed(2)}`} />
+                    <Field label="Cost price" value={formatMoney(product.cost_price, currency)} />
+                    <Field label="Selling price" value={formatMoney(product.selling_price, currency)} />
                     <Field label="Unit" value={product.unit} />
                     <Field label="Minimum stock" value={String(product.minimum_stock)} />
                   </dl>

@@ -6,7 +6,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    APP_NAME: str = "BusinessOS"
+    APP_NAME: str = "FlowDesk"
     ENVIRONMENT: str = "development"
     DEBUG: bool = True
 
@@ -22,6 +22,16 @@ class Settings(BaseSettings):
     CORS_ORIGINS: list[str] = ["http://localhost:5173"]
 
     RATE_LIMIT_LOGIN: str = "10/minute"
+
+    # Outbound email. If SMTP_HOST is empty, get_mail_service() falls back to
+    # ConsoleMailService (logs instead of sending) in development, and raises
+    # a clear configuration error in production instead of silently no-op'ing.
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USERNAME: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM_EMAIL: str = ""
+    SMTP_FROM_NAME: str = ""
 
 
 @lru_cache

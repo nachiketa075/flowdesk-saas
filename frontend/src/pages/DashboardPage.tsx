@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton, TableSkeleton } from "@/components/ui/Skeleton";
-import { cardEnter, cardHover, staggerContainer } from "@/components/motion/variants";
+import { cardEnter, cardHover, fadeUp, staggerContainer } from "@/components/motion/variants";
 import { useAuth } from "@/context/AuthContext";
 import { useDashboardSummary } from "@/features/dashboard/hooks";
 import { ReportChart } from "@/features/reports/ReportChart";
@@ -133,6 +133,7 @@ export function DashboardPage() {
   const canReadOrders = hasPermission("orders:read");
   const canReadInventory = hasPermission("inventory:read") || hasPermission("products:read");
   const isForbidden = isAxiosError(error) && error.response?.status === 403;
+  const reduceMotion = useReducedMotion();
 
   return (
     <div>
@@ -188,10 +189,15 @@ export function DashboardPage() {
             currency={data.currency}
           />
 
-          <div className="grid gap-4 lg:grid-cols-2">
+          <motion.div
+            className="grid gap-4 lg:grid-cols-2"
+            initial={reduceMotion ? false : "hidden"}
+            animate="visible"
+            variants={reduceMotion ? undefined : fadeUp}
+          >
             <RecentOrdersCard orders={data.recent_orders} canReadOrders={canReadOrders} />
             <InventoryAlertsCard alerts={data.inventory_alerts} canReadInventory={canReadInventory} />
-          </div>
+          </motion.div>
 
           {data.metrics.low_stock_products > 0 && (
             <p className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">

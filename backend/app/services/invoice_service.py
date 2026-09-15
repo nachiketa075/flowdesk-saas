@@ -1,3 +1,4 @@
+import logging
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
@@ -12,7 +13,13 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import BusinessRuleError, ConflictError, NotFoundError, ValidationAppError
+from app.core.exceptions import (
+    BusinessRuleError,
+    ConflictError,
+    MailDeliveryError,
+    NotFoundError,
+    ValidationAppError,
+)
 from app.models.business import Business
 from app.models.invoice import Invoice, InvoiceItem, InvoiceStatus
 from app.models.order import OrderStatus
@@ -24,6 +31,19 @@ from app.repositories.product_repository import ProductRepository
 from app.schemas.invoice import InvoiceCreateRequest, InvoiceItemUpdateRequest, InvoiceUpdateRequest
 from app.services.audit_service import AuditService
 from app.services.invoice_calculations import calculate_invoice_totals, calculate_line, money
+from app.services.mail_service import get_mail_service
+
+logger = logging.getLogger("businessos.invoices")
+
+# Statuses from which an invoice can be emailed to the customer -- the same
+# set the app otherwise treats as "a real, finalized invoice" (DRAFT hasn't
+# been committed to yet, CANCELLED shouldn't be sent to anyone).
+SENDABLE_STATUSES = {
+    InvoiceStatus.ISSUED,
+    InvoiceStatus.PARTIALLY_PAID,
+    InvoiceStatus.PAID,
+    InvoiceStatus.OVERDUE,
+}
 
 
 class InvoiceService:
@@ -359,3 +379,64 @@ class InvoiceService:
             story.extend([Spacer(1, 7 * mm), Paragraph("<b>Notes</b>", styles["Heading3"]), Paragraph(escape(invoice.notes), styles["BodyText"])])
         doc.build(story)
         return f"{invoice.invoice_number}.pdf", buffer.getvalue()
+
+    def send_invoice_email(self, invoice_id: uuid.UUID, actor: User) -> Invoice:
+        """Emails the same PDF a user could download manually to the invoice's
+        recipient. Uses the customer_email snapshotted onto the invoice at
+        creation time (like every other customer_* field on Invoice), not the
+        customer's current email -- an invoice is a historical document, and
+        should keep going to the address it was actually billed to even if the
+        customer record changes later.
+
+        Nothing is written to the database unless the mail provider reports
+        success: the audit log call sits after get_mail_service().send(), so a
+        provider failure propagates before any "it was sent" record exists.
+        """
+        invoice = self.get_invoice(invoice_id)
+        if invoice.status not in SENDABLE_STATUSES:
+            raise ConflictError(
+                f"Only issued invoices can be emailed (currently {invoice.status.value})"
+            )
+
+        recipient = invoice.customer_email
+        if not recipient:
+            raise BusinessRuleError("Customer does not have an email address")
+
+        business_name = invoice.business_legal_name or invoice.business_name
+        subject = f"Invoice {invoice.invoice_number} from {business_name}"
+        body = (
+            f"Hello {invoice.customer_name},\n\n"
+            f"Please find attached invoice {invoice.invoice_number}.\n\n"
+            f"Total: {invoice.currency} {invoice.total:.2f}\n"
+            f"Due date: {invoice.due_date.isoformat()}\n\n"
+            f"Regards,\n{business_name}"
+        )
+
+        _, pdf_bytes = self.render_pdf(invoice_id)
+        safe_number = "".join(c if c.isalnum() or c == "-" else "-" for c in invoice.invoice_number)
+        filename = f"invoice-{safe_number}.pdf"
+
+        try:
+            get_mail_service().send(
+                to=recipient,
+                subject=subject,
+                body=body,
+                attachment_filename=filename,
+                attachment_content=pdf_bytes,
+                attachment_content_type="application/pdf",
+            )
+        except Exception:
+            logger.exception("Failed to send invoice email for invoice %s", invoice.id)
+            raise MailDeliveryError("Could not send the invoice email. Please try again.") from None
+
+        self.audit.log(
+            business_id=self.business_id,
+            user_id=actor.id,
+            user_email=actor.email,
+            action="send_invoice_email",
+            entity_type="invoice",
+            entity_id=str(invoice.id),
+            new_value={"recipient": recipient, "invoice_number": invoice.invoice_number},
+        )
+        self.db.commit()
+        return invoice

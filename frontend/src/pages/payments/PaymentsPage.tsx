@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Pencil, Wallet } from "lucide-react";
 
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Pagination } from "@/components/ui/Pagination";
@@ -10,6 +11,8 @@ import { TableSkeleton } from "@/components/ui/Skeleton";
 import { usePayments } from "@/features/payments/hooks";
 import { EditPaymentModal } from "@/features/payments/EditPaymentModal";
 import { useAuth } from "@/context/AuthContext";
+import { formatMoney } from "@/utils/currency";
+import { getErrorMessage } from "@/utils/errors";
 import type { Payment, PaymentRecordStatus } from "@/types/payment";
 
 const STATUS_VARIANT: Record<PaymentRecordStatus, "gray" | "green" | "red" | "amber"> = {
@@ -22,9 +25,10 @@ const STATUS_VARIANT: Record<PaymentRecordStatus, "gray" | "green" | "red" | "am
 export function PaymentsPage() {
   const [page, setPage] = useState(1);
   const [editingPayment, setEditingPayment] = useState<Payment | null>(null);
-  const { data, isLoading } = usePayments({ page });
-  const { hasPermission } = useAuth();
+  const { data, isLoading, isError, error, refetch } = usePayments({ page });
+  const { hasPermission, user } = useAuth();
   const canUpdate = hasPermission("payments:update");
+  const currency = user?.business_currency ?? "USD";
 
   return (
     <div>
@@ -36,6 +40,13 @@ export function PaymentsPage() {
       <Card className="mt-4 overflow-hidden">
         {isLoading ? (
           <TableSkeleton rows={6} cols={5} />
+        ) : isError ? (
+          <div className="flex flex-col items-center gap-3 px-5 py-12 text-center">
+            <p className="text-sm text-gray-500 dark:text-gray-400">Could not load payments. {getErrorMessage(error)}</p>
+            <Button variant="outline" onClick={() => refetch()}>
+              Retry
+            </Button>
+          </div>
         ) : !data || data.items.length === 0 ? (
           <EmptyState icon={Wallet} title="No payments yet" description="Payments recorded against orders will appear here." />
         ) : (
@@ -65,7 +76,7 @@ export function PaymentsPage() {
                     </td>
                     <td className="px-5 py-3 text-gray-600 dark:text-gray-300">{p.customer_name}</td>
                     <td className="px-5 py-3 font-medium text-gray-900 dark:text-gray-100">
-                      ${Number(p.amount).toFixed(2)}
+                      {formatMoney(p.amount, currency)}
                     </td>
                     <td className="px-5 py-3 text-gray-600 dark:text-gray-300">{p.method.replace("_", " ")}</td>
                     <td className="px-5 py-3">

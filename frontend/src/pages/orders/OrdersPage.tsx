@@ -13,6 +13,8 @@ import { TableSkeleton } from "@/components/ui/Skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { OrderFormModal } from "@/features/orders/OrderFormModal";
 import { useOrders } from "@/features/orders/hooks";
+import { formatMoney } from "@/utils/currency";
+import { getErrorMessage } from "@/utils/errors";
 import type { OrderPaymentStatus, OrderStatus } from "@/types/order";
 
 const STATUS_VARIANT: Record<OrderStatus, "gray" | "brand" | "green" | "red" | "amber"> = {
@@ -34,13 +36,14 @@ const PAYMENT_STATUS_VARIANT: Record<OrderPaymentStatus, "gray" | "brand" | "gre
 };
 
 export function OrdersPage() {
-  const { hasPermission } = useAuth();
+  const { hasPermission, user } = useAuth();
+  const currency = user?.business_currency ?? "USD";
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<OrderStatus | "">("");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
 
-  const { data, isLoading } = useOrders({ page, search, status: status || undefined });
+  const { data, isLoading, isError, error, refetch } = useOrders({ page, search, status: status || undefined });
   const canCreate = hasPermission("orders:create");
 
   const resetToFirstPage = <T,>(setter: (v: T) => void) => (v: T) => {
@@ -83,6 +86,13 @@ export function OrdersPage() {
       <Card className="mt-4 overflow-hidden">
         {isLoading ? (
           <TableSkeleton rows={6} cols={6} />
+        ) : isError ? (
+          <div className="flex flex-col items-center gap-3 px-5 py-12 text-center">
+            <p className="text-sm text-gray-500 dark:text-gray-400">Could not load orders. {getErrorMessage(error)}</p>
+            <Button variant="outline" onClick={() => refetch()}>
+              Retry
+            </Button>
+          </div>
         ) : !data || data.items.length === 0 ? (
           <EmptyState
             icon={ShoppingCart}
@@ -122,7 +132,7 @@ export function OrdersPage() {
                         {o.payment_status.replace("_", " ")}
                       </Badge>
                     </td>
-                    <td className="px-5 py-3 text-gray-700 dark:text-gray-300">${Number(o.total).toFixed(2)}</td>
+                    <td className="px-5 py-3 text-gray-700 dark:text-gray-300">{formatMoney(o.total, currency)}</td>
                     <td className="px-5 py-3 text-gray-500 dark:text-gray-400">
                       {new Date(o.created_at).toLocaleDateString()}
                     </td>

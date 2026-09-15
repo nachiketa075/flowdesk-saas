@@ -3,6 +3,7 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.exceptions import ConflictError, NotFoundError
 from app.core.permissions import RoleName
 from app.core.security import hash_password
@@ -60,7 +61,7 @@ class UserService:
 
         get_mail_service().send(
             to=user.email,
-            subject="You've been added to BusinessOS",
+            subject=f"You've been added to {settings.APP_NAME}",
             body=f"Your temporary password is: {temp_password}\nYou will be asked to change it on first login.",
         )
         return user, temp_password

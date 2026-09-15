@@ -5,6 +5,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import BusinessRuleError, NotFoundError
+from app.models.business import Business
 from app.models.invoice import InvoiceStatus
 from app.models.notification import NotificationType
 from app.models.order import Order, PaymentStatus
@@ -94,11 +95,12 @@ class PaymentService:
         )
 
         if payment.status == PaymentRecordStatus.COMPLETED:
+            business = self.db.get(Business, self.business_id)
             self.notifications.create(
                 business_id=self.business_id,
                 type=NotificationType.PAYMENT_RECEIVED,
                 title=f"Payment received for {order.order_number}",
-                message=f"${data.amount} received via {data.method.value.replace('_', ' ').title()}.",
+                message=f"{business.currency} {data.amount} received via {data.method.value.replace('_', ' ').title()}.",
                 entity_type="order",
                 entity_id=str(order.id),
             )

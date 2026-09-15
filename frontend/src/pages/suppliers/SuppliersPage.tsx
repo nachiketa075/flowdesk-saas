@@ -27,7 +27,7 @@ export function SuppliersPage() {
   });
   const [pendingDelete, setPendingDelete] = useState<Supplier | null>(null);
 
-  const { data, isLoading } = useSuppliers({ page, search });
+  const { data, isLoading, isError, error, refetch } = useSuppliers({ page, search });
   const deleteSupplier = useDeleteSupplier();
 
   const canCreate = hasPermission("suppliers:create");
@@ -74,6 +74,13 @@ export function SuppliersPage() {
       <Card className="mt-4 overflow-hidden">
         {isLoading ? (
           <TableSkeleton rows={6} cols={5} />
+        ) : isError ? (
+          <div className="flex flex-col items-center gap-3 px-5 py-12 text-center">
+            <p className="text-sm text-gray-500 dark:text-gray-400">Could not load suppliers. {getErrorMessage(error)}</p>
+            <Button variant="outline" onClick={() => refetch()}>
+              Retry
+            </Button>
+          </div>
         ) : !data || data.items.length === 0 ? (
           <EmptyState
             icon={Truck}
