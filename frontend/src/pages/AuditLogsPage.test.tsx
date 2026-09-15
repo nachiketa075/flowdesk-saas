@@ -143,14 +143,14 @@ describe("AuditLogsPage", () => {
     render(
       <MemoryRouter initialEntries={["/audit-logs"]}>
         <Routes>
-          <Route path="/dashboard" element={<div>Dashboard</div>} />
+          <Route path="/access-restricted" element={<div>Access restricted</div>} />
           <Route element={<PermissionRoute permission="audit_logs:read" />}>
             <Route path="/audit-logs" element={<AuditLogsPage />} />
           </Route>
         </Routes>
       </MemoryRouter>,
     );
-    expect(screen.getByText("Dashboard")).toBeInTheDocument();
+    expect(screen.getByText("Access restricted")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Audit Logs" })).not.toBeInTheDocument();
   });
 });

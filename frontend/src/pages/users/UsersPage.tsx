@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, UserCog, UserX } from "lucide-react";
+import { Pencil, Plus, UserCog, UserX } from "lucide-react";
 
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -10,6 +10,7 @@ import { TableSkeleton } from "@/components/ui/Skeleton";
 import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import { CreateUserModal } from "@/features/users/CreateUserModal";
+import { EditUserModal } from "@/features/users/EditUserModal";
 import { useDeleteUser, useUsers } from "@/features/users/hooks";
 import { getErrorMessage } from "@/utils/errors";
 import type { BusinessUser } from "@/types/user";
@@ -27,12 +28,14 @@ export function UsersPage() {
   const [page, setPage] = useState(1);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<BusinessUser | null>(null);
+  const [editingUser, setEditingUser] = useState<BusinessUser | null>(null);
 
   const { data, isLoading } = useUsers(page);
   const deleteUser = useDeleteUser();
 
   const canCreate = hasPermission("users:create");
   const canDelete = hasPermission("users:delete");
+  const canUpdate = hasPermission("users:update");
 
   const handleDeactivate = async () => {
     if (!pendingDelete) return;
@@ -100,6 +103,8 @@ export function UsersPage() {
                       {u.last_login_at ? new Date(u.last_login_at).toLocaleString() : "Never"}
                     </td>
                     <td className="px-5 py-3 text-right">
+                      <div className="flex items-center justify-end gap-3">
+                      {canUpdate && <button onClick={() => setEditingUser(u)} aria-label={`Edit ${u.full_name}`} className="inline-flex items-center gap-1 text-xs font-medium text-brand-600 hover:text-brand-700 dark:text-brand-400"><Pencil className="h-3.5 w-3.5" /> Edit</button>}
                       {canDelete && u.id !== currentUser?.id && u.is_active && (
                         <button
                           onClick={() => setPendingDelete(u)}
@@ -108,6 +113,7 @@ export function UsersPage() {
                           <UserX className="h-3.5 w-3.5" /> Deactivate
                         </button>
                       )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -139,6 +145,7 @@ export function UsersPage() {
       </Card>
 
       <CreateUserModal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} />
+      <EditUserModal user={editingUser} isOpen={editingUser !== null} onClose={() => setEditingUser(null)} />
 
       <ConfirmDialog
         isOpen={pendingDelete !== null}

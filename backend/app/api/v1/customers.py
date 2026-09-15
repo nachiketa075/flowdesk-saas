@@ -7,13 +7,58 @@ from app.api.v1.deps import get_current_business_id, require_permission
 from app.core.database import get_db
 from app.core.exceptions import NotFoundError
 from app.core.responses import success
+from app.models.business import Business
+from app.models.order import Order
 from app.models.user import User
 from app.repositories.customer_repository import CustomerRepository
+from app.repositories.order_repository import OrderRepository
 from app.schemas.common import paginate_meta
-from app.schemas.customer import CustomerCreateRequest, CustomerRead, CustomerUpdateRequest
+from app.schemas.customer import CustomerCreateRequest, CustomerFinancialSummary, CustomerRead, CustomerUpdateRequest
+from app.schemas.order import OrderSummary
 from app.services.customer_service import CustomerService
 
 router = APIRouter(prefix="/customers", tags=["customers"])
+
+
+def _get_customer_or_404(db: Session, business_id: uuid.UUID, customer_id: uuid.UUID):
+    customer = CustomerRepository(db, business_id).get(customer_id)
+    if customer is None:
+        raise NotFoundError("Customer not found")
+    return customer
+
+
+@router.get("/{customer_id}/summary")
+def get_customer_summary(
+    customer_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    business_id: uuid.UUID = Depends(get_current_business_id),
+    _: User = Depends(require_permission("customers:read")),
+):
+    _get_customer_or_404(db, business_id, customer_id)
+    total_paid, outstanding_balance, total_orders = CustomerRepository(db, business_id).financial_summary(customer_id)
+    currency = db.query(Business.currency).filter(Business.id == business_id).scalar()
+    data = CustomerFinancialSummary(total_paid=total_paid, outstanding_balance=outstanding_balance, total_orders=total_orders, currency=currency)
+    return success(data=data.model_dump(mode="json"))
+
+
+@router.get("/{customer_id}/orders")
+def get_customer_orders(
+    customer_id: uuid.UUID,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=10, ge=1, le=100),
+    db: Session = Depends(get_db),
+    business_id: uuid.UUID = Depends(get_current_business_id),
+    _: User = Depends(require_permission("customers:read")),
+):
+    _get_customer_or_404(db, business_id, customer_id)
+    items, total = OrderRepository(db, business_id).list(
+        offset=(page - 1) * page_size, limit=page_size,
+        order_by=Order.created_at.desc(), filters=[Order.customer_id == customer_id],
+    )
+    return success(
+        data=[OrderSummary.from_model(order).model_dump(mode="json") for order in items],
+        meta=paginate_meta(page, page_size, total).model_dump(),
+    )
 
 
 @router.get("")
@@ -45,9 +90,7 @@ def get_customer(
     business_id: uuid.UUID = Depends(get_current_business_id),
     _: User = Depends(require_permission("customers:read")),
 ):
-    customer = CustomerRepository(db, business_id).get(customer_id)
-    if customer is None:
-        raise NotFoundError("Customer not found")
+    customer = _get_customer_or_404(db, business_id, customer_id)
     return success(data=CustomerRead.model_validate(customer).model_dump(mode="json"))
 
 

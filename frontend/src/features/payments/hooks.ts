@@ -28,6 +28,13 @@ export function useCreatePayment() {
       queryClient.invalidateQueries({ queryKey: ["orders", "detail", payment.order_id] });
       queryClient.invalidateQueries({ queryKey: ["orders"] });
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      // A completed payment moves money that Dashboard, Reports, and the
+      // paying customer's financial summary all surface — without this they
+      // silently serve up-to-30s-stale pre-payment figures (staleTime in
+      // main.tsx) until something else happens to invalidate them.
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["reports"] });
+      queryClient.invalidateQueries({ queryKey: ["customers"] });
     },
   });
 }
@@ -37,10 +44,14 @@ export function useUpdatePayment() {
   return useMutation({
     mutationFn: ({ id, payload }: { id: string; payload: PaymentUpdatePayload }) =>
       paymentsApi.updatePayment(id, payload),
-    onSuccess: () => {
+    onSuccess: (_payment, variables) => {
       queryClient.invalidateQueries({ queryKey: ["payments"] });
+      queryClient.invalidateQueries({ queryKey: ["payments", "detail", variables.id] });
       queryClient.invalidateQueries({ queryKey: ["orders"] });
       queryClient.invalidateQueries({ queryKey: ["invoices"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["reports"] });
+      queryClient.invalidateQueries({ queryKey: ["customers"] });
     },
   });
 }

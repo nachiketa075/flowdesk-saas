@@ -1,0 +1,26 @@
+server {
+    # ${PORT} is substituted at container start by nginx's built-in
+    # docker-entrypoint templating (envsubst on files under
+    # /etc/nginx/templates/*.template) — Render (and similar PaaS Docker
+    # runtimes) assign the listen port via a PORT env var rather than
+    # honoring a hardcoded EXPOSE/listen. Defaults to 80 via the Dockerfile's
+    # ENV PORT=80 so a plain `docker run`/local build is unaffected.
+    listen ${PORT};
+    server_name _;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # SPA deep-link support: any path that isn't a real static file falls
+    # back to index.html so client-side routing (React Router) can handle it.
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    location = /health {
+        add_header Content-Type text/plain;
+        return 200 "ok";
+    }
+
+    gzip on;
+    gzip_types text/plain text/css application/javascript application/json image/svg+xml;
+}

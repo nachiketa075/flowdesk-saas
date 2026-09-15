@@ -9,6 +9,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import { loginSchema, type LoginFormValues } from "@/features/auth/schemas";
 import { getErrorMessage } from "@/utils/errors";
+import { resolveRedirectTarget } from "@/layouts/accessControl";
 import { AuthExperienceLayout } from "@/layouts/AuthExperienceLayout";
 import { AuthPasswordInput } from "@/features/auth/AuthPasswordInput";
 
@@ -28,8 +29,10 @@ export function LoginPage() {
   const onSubmit = async (values: LoginFormValues) => {
     setIsSubmitting(true);
     try {
-      await login(values.email, values.password);
-      const redirectTo = (location.state as { from?: string } | null)?.from ?? "/dashboard";
+      const user = await login(values.email, values.password);
+      const permissions = new Set(user.permissions);
+      const requested = (location.state as { from?: string } | null)?.from;
+      const redirectTo = resolveRedirectTarget(requested, (code) => permissions.has(code));
       navigate(redirectTo, { replace: true });
     } catch (error) {
       toastError("Login failed", getErrorMessage(error, "Invalid email or password"));

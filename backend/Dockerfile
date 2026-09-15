@@ -17,7 +17,12 @@ COPY . .
 
 EXPOSE 8000
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD curl -f http://localhost:8000/api/health || exit 1
+# Render (and similar PaaS Docker runtimes) assign the listen port via a PORT
+# env var at container start rather than honoring EXPOSE; default to 8000 so
+# `docker run`/docker-compose without PORT set still behaves as before.
+ENV PORT=8000
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD sh -c "curl -f http://localhost:${PORT}/api/health || exit 1"
+
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT}"]

@@ -1,9 +1,12 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Package, Receipt } from "lucide-react";
+import { ArrowLeft, Package } from "lucide-react";
 
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { PlaceholderPage } from "@/components/ui/PlaceholderPage";
+import { Pagination } from "@/components/ui/Pagination";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useProducts } from "@/features/products/hooks";
 import { useSupplier } from "@/features/suppliers/hooks";
@@ -19,8 +22,9 @@ function Field({ label, value }: { label: string; value: string | null | undefin
 
 export function SupplierDetailPage() {
   const { supplierId } = useParams<{ supplierId: string }>();
+  const [productPage, setProductPage] = useState(1);
   const { data: supplier, isLoading } = useSupplier(supplierId);
-  const { data: products } = useProducts({ page: 1, pageSize: 50, supplierId });
+  const products = useProducts({ page: productPage, pageSize: 10, supplierId, sortBy: "name", sortDir: "asc" });
 
   return (
     <div>
@@ -77,10 +81,10 @@ export function SupplierDetailPage() {
 
             <Card>
               <CardHeader>
-                <CardTitle>Outstanding payments</CardTitle>
+                <CardTitle>Products supplied</CardTitle>
               </CardHeader>
               <CardContent>
-                <p className="text-2xl font-semibold text-gray-900 dark:text-gray-100">$0.00</p>
+                {products.isLoading ? <Skeleton className="h-9 w-20" /> : products.isError ? <span className="text-sm text-red-600">Unavailable</span> : <><p className="text-2xl font-semibold text-gray-900 dark:text-gray-100">{products.data?.meta.total ?? 0}</p><p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Linked products</p></>}
               </CardContent>
             </Card>
           </div>
@@ -90,7 +94,8 @@ export function SupplierDetailPage() {
               <CardHeader>
                 <CardTitle>Products supplied</CardTitle>
               </CardHeader>
-              {products && products.items.length > 0 ? (
+              {products.isLoading ? <div className="p-5"><Skeleton className="h-32" /></div> : products.isError ? <EmptyState icon={Package} title="Could not load products" description="Try loading this supplier's products again." action={<Button variant="outline" onClick={() => products.refetch()}>Retry</Button>} /> : products.data && products.data.items.length > 0 ? (
+                <>
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
                     <thead className="border-b border-gray-100 text-xs uppercase tracking-wide text-gray-500 dark:border-gray-800 dark:text-gray-400">
@@ -98,11 +103,11 @@ export function SupplierDetailPage() {
                         <th className="px-5 py-2.5 font-medium">Product</th>
                         <th className="px-5 py-2.5 font-medium">SKU</th>
                         <th className="px-5 py-2.5 font-medium">Stock</th>
-                        <th className="px-5 py-2.5 font-medium">Price</th>
+                        <th className="px-5 py-2.5 font-medium">Status</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                      {products.items.map((p) => (
+                      {products.data.items.map((p) => (
                         <tr key={p.id}>
                           <td className="px-5 py-2.5">
                             <Link to={`/products/${p.id}`} className="font-medium text-gray-900 hover:text-brand-600 dark:text-gray-100 dark:hover:text-brand-400">
@@ -114,26 +119,21 @@ export function SupplierDetailPage() {
                             {p.current_stock} {p.unit}
                           </td>
                           <td className="px-5 py-2.5 text-gray-600 dark:text-gray-300">
-                            ${Number(p.selling_price).toFixed(2)}
+                            <Badge variant={p.status === "ACTIVE" ? "green" : "gray"}>{p.status}</Badge>
                           </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
+                <Pagination meta={products.data.meta} onPageChange={setProductPage} itemLabel="products" />
+                </>
               ) : (
                 <EmptyState icon={Package} title="No products yet" description="Products from this supplier will appear here." />
               )}
             </Card>
           </div>
 
-          <div className="mt-6">
-            <PlaceholderPage
-              icon={Receipt}
-              title="Purchase history"
-              description="Purchase orders and payments to this supplier will appear here once the inventory and payments modules are built."
-            />
-          </div>
         </>
       ) : (
         <p className="mt-6 text-sm text-gray-500 dark:text-gray-400">Supplier not found.</p>

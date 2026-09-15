@@ -4,7 +4,7 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import BusinessRuleError, NotFoundError
 from app.models.invoice import InvoiceStatus
 from app.models.notification import NotificationType
 from app.models.order import Order, PaymentStatus
@@ -18,6 +18,14 @@ from app.services.audit_service import AuditService
 from app.services.invoice_service import InvoiceService
 from app.services.notification_service import NotificationService
 from app.services.payment_gateway import get_payment_gateway
+
+
+ALLOWED_PAYMENT_STATUS_TRANSITIONS = {
+    PaymentRecordStatus.PENDING: {PaymentRecordStatus.COMPLETED, PaymentRecordStatus.FAILED},
+    PaymentRecordStatus.FAILED: {PaymentRecordStatus.PENDING, PaymentRecordStatus.COMPLETED},
+    PaymentRecordStatus.COMPLETED: {PaymentRecordStatus.REFUNDED},
+    PaymentRecordStatus.REFUNDED: set(),
+}
 
 
 class PaymentService:
@@ -103,6 +111,15 @@ class PaymentService:
         payment = self.repo.get(payment_id)
         if payment is None:
             raise NotFoundError("Payment not found")
+
+        if (
+            data.status is not None
+            and data.status != payment.status
+            and data.status not in ALLOWED_PAYMENT_STATUS_TRANSITIONS[payment.status]
+        ):
+            raise BusinessRuleError(
+                f"Payment status cannot change from {payment.status.value} to {data.status.value}."
+            )
 
         old_status = payment.status
         for field, value in data.model_dump(exclude_unset=True).items():

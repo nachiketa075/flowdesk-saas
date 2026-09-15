@@ -1,6 +1,7 @@
 import { apiClient } from "./client";
 import type { ApiSuccess, PaginationMeta } from "@/types/api";
-import type { Customer, CustomerPayload } from "@/types/customer";
+import type { Customer, CustomerFinancialSummary, CustomerPayload } from "@/types/customer";
+import type { OrderSummary } from "@/types/order";
 
 export interface ListCustomersParams {
   page: number;
@@ -26,6 +27,16 @@ export async function listCustomers(params: ListCustomersParams): Promise<{ item
 export async function getCustomer(id: string): Promise<Customer> {
   const { data } = await apiClient.get<ApiSuccess<Customer>>(`/customers/${id}`);
   return data.data;
+}
+
+export async function getCustomerSummary(id: string): Promise<CustomerFinancialSummary> {
+  const { data } = await apiClient.get<ApiSuccess<CustomerFinancialSummary>>(`/customers/${id}/summary`);
+  return data.data;
+}
+
+export async function getCustomerOrders(id: string, page: number): Promise<{ items: OrderSummary[]; meta: PaginationMeta }> {
+  const { data } = await apiClient.get<ApiSuccess<OrderSummary[]>>(`/customers/${id}/orders`, { params: { page, page_size: 10 } });
+  return { items: data.data, meta: data.meta! };
 }
 
 export async function createCustomer(payload: CustomerPayload): Promise<Customer> {

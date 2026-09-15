@@ -12,6 +12,7 @@ export const AUDIT_ACTIONS = [
   "create_invoice", "update_invoice", "update_invoice_status",
   "record_payment", "update_payment",
   "adjust_inventory",
+  "update_business_settings",
   "create_user", "update_user", "deactivate_user",
 ] as const;
 

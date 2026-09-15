@@ -70,6 +70,18 @@ class UserService:
         if user is None:
             raise NotFoundError("User not found")
 
+        role_is_changing = data.role is not None and data.role.value != user.role.name
+        if user.id == actor.id and role_is_changing:
+            raise ConflictError("You cannot change your own role.")
+
+        removes_active_owner = (
+            user.is_active
+            and user.role.name == RoleName.OWNER.value
+            and (role_is_changing or data.is_active is False)
+        )
+        if removes_active_owner and self.repo.count_active_owners_for_update() <= 1:
+            raise ConflictError("At least one active owner is required.")
+
         old_value = {"full_name": user.full_name, "role": user.role.name, "is_active": user.is_active}
 
         if data.full_name is not None:
@@ -99,6 +111,13 @@ class UserService:
             raise NotFoundError("User not found")
         if user.id == actor.id:
             raise ConflictError("You cannot delete your own account")
+
+        if (
+            user.is_active
+            and user.role.name == RoleName.OWNER.value
+            and self.repo.count_active_owners_for_update() <= 1
+        ):
+            raise ConflictError("At least one active owner is required.")
 
         user.is_active = False
         self.audit.log(

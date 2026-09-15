@@ -5,6 +5,7 @@ from app.api.v1 import (
     auth,
     categories,
     customers,
+    dashboard,
     health,
     inventory,
     invoices,
@@ -14,6 +15,7 @@ from app.api.v1 import (
     product_imports,
     products,
     reports,
+    settings,
     suppliers,
     users,
 )
@@ -23,6 +25,7 @@ api_router.include_router(health.router)
 api_router.include_router(auth.router)
 api_router.include_router(audit_logs.router)
 api_router.include_router(users.router)
+api_router.include_router(dashboard.router)
 api_router.include_router(categories.router)
 api_router.include_router(suppliers.router)
 api_router.include_router(customers.router)
@@ -34,3 +37,4 @@ api_router.include_router(invoices.router)
 api_router.include_router(payments.router)
 api_router.include_router(reports.router)
 api_router.include_router(notifications.router)
+api_router.include_router(settings.router)

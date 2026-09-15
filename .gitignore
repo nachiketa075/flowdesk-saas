@@ -17,6 +17,11 @@ build/
 coverage/
 *.tsbuildinfo
 
+# Playwright local run artifacts (screenshots/traces), not source
+test-results/
+playwright-report/
+blob-report/
+
 .DS_Store
 Thumbs.db
 *.log

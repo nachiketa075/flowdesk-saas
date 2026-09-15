@@ -1,0 +1,20 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { EditUserModal } from "./EditUserModal";
+
+const mutateAsync = vi.fn(); const success = vi.fn(); const toastError = vi.fn();
+vi.mock("./hooks", () => ({ useUpdateUser: () => ({ mutateAsync, isPending: false }) }));
+vi.mock("@/context/ToastContext", () => ({ useToast: () => ({ success, error: toastError }) }));
+const existing = { id: "u1", email: "ada@example.com", full_name: "Ada Lovelace", role: "MANAGER" as const, is_active: true, last_login_at: null, created_at: "2026-01-01T00:00:00Z" };
+
+describe("EditUserModal", () => {
+  beforeEach(() => { vi.clearAllMocks(); mutateAsync.mockResolvedValue(existing); });
+  it("opens with row values and cannot save unchanged data", () => { render(<EditUserModal user={existing} isOpen onClose={vi.fn()} />); expect(screen.getByRole("dialog", { name: "Edit user" })).toBeInTheDocument(); expect(screen.getByDisplayValue("Ada Lovelace")).toBeInTheDocument(); expect(screen.getByDisplayValue("Manager")).toBeInTheDocument(); expect(screen.queryByLabelText("Email")).not.toBeInTheDocument(); expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled(); });
+  it("sends only changed supported fields and closes on success", async () => { const close = vi.fn(); const user = userEvent.setup(); render(<EditUserModal user={existing} isOpen onClose={close} />); const name = screen.getByLabelText("Full name"); await user.clear(name); await user.type(name, "Ada Byron"); await user.selectOptions(screen.getByLabelText("Role"), "ADMIN"); await user.click(screen.getByRole("button", { name: "Save changes" })); await waitFor(() => expect(mutateAsync).toHaveBeenCalledWith({ userId: "u1", payload: { full_name: "Ada Byron", role: "ADMIN" } })); expect(success).toHaveBeenCalled(); expect(close).toHaveBeenCalled(); });
+  it("returns to unchanged when the original value is restored", async () => { const user = userEvent.setup(); render(<EditUserModal user={existing} isOpen onClose={vi.fn()} />); const name = screen.getByLabelText("Full name"); await user.type(name, "x"); expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled(); await user.clear(name); await user.type(name, "Ada Lovelace"); expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled(); });
+  it("keeps entered values and displays backend errors", async () => { mutateAsync.mockRejectedValue(new Error("Last owner cannot change role")); const user = userEvent.setup(); render(<EditUserModal user={existing} isOpen onClose={vi.fn()} />); await user.selectOptions(screen.getByLabelText("Role"), "EMPLOYEE"); await user.click(screen.getByRole("button", { name: "Save changes" })); expect(await screen.findByRole("alert")).toHaveTextContent("Last owner cannot change role"); expect(screen.getByDisplayValue("Employee")).toBeInTheDocument(); });
+  it("validates backend-supported name limits", async () => { const user = userEvent.setup(); render(<EditUserModal user={existing} isOpen onClose={vi.fn()} />); const name = screen.getByLabelText("Full name"); await user.clear(name); await user.type(name, "A"); await user.click(screen.getByRole("button", { name: "Save changes" })); expect(await screen.findByText("Full name must be at least 2 characters")).toBeInTheDocument(); expect(mutateAsync).not.toHaveBeenCalled(); });
+  it("cancels without updating", async () => { const close = vi.fn(); render(<EditUserModal user={existing} isOpen onClose={close} />); await userEvent.click(screen.getByRole("button", { name: "Cancel" })); expect(close).toHaveBeenCalled(); expect(mutateAsync).not.toHaveBeenCalled(); });
+  it("offers only the existing seeded roles", () => { render(<EditUserModal user={existing} isOpen onClose={vi.fn()} />); expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Owner", "Admin", "Manager", "Employee"]); });
+});

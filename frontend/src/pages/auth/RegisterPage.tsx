@@ -9,6 +9,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useToast } from "@/context/ToastContext";
 import { registerSchema, type RegisterFormValues } from "@/features/auth/schemas";
 import { getErrorMessage } from "@/utils/errors";
+import { resolveLandingPath } from "@/layouts/accessControl";
 import { AuthExperienceLayout } from "@/layouts/AuthExperienceLayout";
 import { AuthPasswordInput } from "@/features/auth/AuthPasswordInput";
 
@@ -27,8 +28,9 @@ export function RegisterPage() {
   const onSubmit = async (values: RegisterFormValues) => {
     setIsSubmitting(true);
     try {
-      await registerBusiness(values);
-      navigate("/dashboard", { replace: true });
+      const user = await registerBusiness(values);
+      const permissions = new Set(user.permissions);
+      navigate(resolveLandingPath((code) => permissions.has(code)), { replace: true });
     } catch (error) {
       toastError("Registration failed", getErrorMessage(error));
     } finally {

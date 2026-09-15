@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from decimal import Decimal
 
 from pydantic import BaseModel, Field
 
@@ -43,3 +44,10 @@ class CustomerRead(BaseModel):
     updated_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class CustomerFinancialSummary(BaseModel):
+    total_paid: Decimal
+    outstanding_balance: Decimal
+    total_orders: int
+    currency: str

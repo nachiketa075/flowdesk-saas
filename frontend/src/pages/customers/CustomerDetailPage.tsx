@@ -1,10 +1,15 @@
+import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, Receipt } from "lucide-react";
 
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { PlaceholderPage } from "@/components/ui/PlaceholderPage";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Pagination } from "@/components/ui/Pagination";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { useCustomer } from "@/features/customers/hooks";
+import { useCustomer, useCustomerOrders, useCustomerSummary } from "@/features/customers/hooks";
+import { formatMoney } from "@/utils/currency";
 
 function Field({ label, value }: { label: string; value: string | null | undefined }) {
   return (
@@ -17,7 +22,10 @@ function Field({ label, value }: { label: string; value: string | null | undefin
 
 export function CustomerDetailPage() {
   const { customerId } = useParams<{ customerId: string }>();
+  const [orderPage, setOrderPage] = useState(1);
   const { data: customer, isLoading } = useCustomer(customerId);
+  const summary = useCustomerSummary(customerId);
+  const orders = useCustomerOrders(customerId, orderPage);
 
   return (
     <div>
@@ -77,8 +85,7 @@ export function CustomerDetailPage() {
                   <CardTitle>Total spending</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-2xl font-semibold text-gray-900 dark:text-gray-100">$0.00</p>
-                  <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Across 0 orders</p>
+                  {summary.isLoading ? <Skeleton className="h-9 w-32" /> : summary.isError ? <Button size="sm" variant="outline" onClick={() => summary.refetch()}>Retry</Button> : <><p className="text-2xl font-semibold text-gray-900 dark:text-gray-100">{formatMoney(summary.data!.total_paid, summary.data!.currency)}</p><p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Completed payments across {summary.data!.total_orders} active orders</p></>}
                 </CardContent>
               </Card>
               <Card>
@@ -86,18 +93,16 @@ export function CustomerDetailPage() {
                   <CardTitle>Outstanding balance</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-2xl font-semibold text-gray-900 dark:text-gray-100">$0.00</p>
+                  {summary.isLoading ? <Skeleton className="h-9 w-32" /> : summary.isError ? <span className="text-sm text-red-600">Unavailable</span> : <p className="text-2xl font-semibold text-gray-900 dark:text-gray-100">{formatMoney(summary.data!.outstanding_balance, summary.data!.currency)}</p>}
                 </CardContent>
               </Card>
             </div>
           </div>
 
           <div className="mt-6">
-            <PlaceholderPage
-              icon={Receipt}
-              title="Purchase history"
-              description="Orders placed by this customer will appear here once the order management module is built."
-            />
+            <Card><CardHeader><CardTitle>Purchase history</CardTitle></CardHeader>
+              {orders.isLoading ? <div className="p-5"><Skeleton className="h-32" /></div> : orders.isError ? <EmptyState icon={Receipt} title="Could not load orders" description="Try loading this customer's orders again." action={<Button variant="outline" onClick={() => orders.refetch()}>Retry</Button>} /> : orders.data!.items.length === 0 ? <EmptyState icon={Receipt} title="No orders yet" description="Orders placed by this customer will appear here." /> : <><div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="border-b border-gray-100 text-xs uppercase tracking-wide text-gray-500 dark:border-gray-800"><tr><th className="px-5 py-2.5">Order number</th><th className="px-5 py-2.5">Date</th><th className="px-5 py-2.5">Status</th><th className="px-5 py-2.5">Payment status</th><th className="px-5 py-2.5 text-right">Total</th></tr></thead><tbody className="divide-y divide-gray-100 dark:divide-gray-800">{orders.data!.items.map((order) => <tr key={order.id}><td className="px-5 py-3"><Link className="font-medium text-brand-600 hover:text-brand-700" to={`/orders/${order.id}`}>{order.order_number}</Link></td><td className="whitespace-nowrap px-5 py-3 text-gray-600 dark:text-gray-300">{new Date(order.created_at).toLocaleDateString()}</td><td className="px-5 py-3"><Badge>{order.status.replaceAll("_", " ")}</Badge></td><td className="px-5 py-3"><Badge variant={order.payment_status === "PAID" ? "green" : "amber"}>{order.payment_status.replaceAll("_", " ")}</Badge></td><td className="whitespace-nowrap px-5 py-3 text-right text-gray-900 dark:text-gray-100">{formatMoney(order.total, summary.data?.currency ?? "USD")}</td></tr>)}</tbody></table></div><Pagination meta={orders.data!.meta} onPageChange={setOrderPage} itemLabel="orders" /></>}
+            </Card>
           </div>
         </>
       ) : (

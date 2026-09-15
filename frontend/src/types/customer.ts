@@ -13,6 +13,13 @@ export interface Customer {
   updated_at: string;
 }
 
+export interface CustomerFinancialSummary {
+  total_paid: string;
+  outstanding_balance: string;
+  total_orders: number;
+  currency: string;
+}
+
 export interface CustomerPayload {
   name: string;
   email?: string | null;

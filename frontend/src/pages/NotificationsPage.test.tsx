@@ -219,14 +219,14 @@ describe("NotificationsPage", () => {
     render(
       <MemoryRouter initialEntries={["/notifications"]}>
         <Routes>
-          <Route path="/dashboard" element={<div>Dashboard</div>} />
+          <Route path="/access-restricted" element={<div>Access restricted</div>} />
           <Route element={<PermissionRoute permission="notifications:read" />}>
             <Route path="/notifications" element={<NotificationsPage />} />
           </Route>
         </Routes>
       </MemoryRouter>,
     );
-    expect(screen.getByText("Dashboard")).toBeInTheDocument();
+    expect(screen.getByText("Access restricted")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Notifications" })).not.toBeInTheDocument();
   });
 });
