@@ -82,7 +82,9 @@ test("customer -> product/stock -> order -> invoice -> payment -> updated summar
   await expect(page.getByRole("row", { name: new RegExp(productName) })).toContainText("10");
 
   // ---- 4. Create an order for that customer/product ----
-  await page.getByRole("link", { name: "Orders" }).click();
+  // Exact match is required: the sidebar also has a "Purchase Orders" link,
+  // whose accessible name otherwise satisfies a non-exact "Orders" match too.
+  await page.getByRole("navigation").getByRole("link", { name: "Orders", exact: true }).click();
   await expect(page).toHaveURL(/\/orders$/);
   await page.getByRole("button", { name: "New order" }).click();
   const orderDialog = page.getByRole("dialog");

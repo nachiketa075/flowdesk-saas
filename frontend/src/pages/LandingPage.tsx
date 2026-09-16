@@ -15,6 +15,7 @@ import { Footer } from "@/components/Footer";
 import { BrandLogo } from "@/components/BrandLogo";
 import { BrandLink } from "@/components/BrandLink";
 import { brand } from "@/config/brand";
+import { usePageMeta } from "@/hooks/usePageMeta";
 
 function DashboardPreview() {
   const bars = [42, 58, 46, 72, 62, 84, 76, 91, 82, 100, 94, 112];
@@ -37,6 +38,10 @@ function DashboardPreview() {
 
 export function LandingPage() {
   const { isAuthenticated } = useAuth();
+  usePageMeta(
+    `${brand.name} — Run your business with clarity, not chaos`,
+    `${brand.name} brings customers, inventory, orders, invoices, payments, and reports together in one connected workspace.`,
+  );
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuToggle = useRef<HTMLButtonElement>(null);
